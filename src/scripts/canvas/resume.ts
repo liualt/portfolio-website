@@ -23,10 +23,13 @@ export function createResumeView(cards: CardLookup) {
   let raised = false;
   let opening = false;
   let closeRequested = false;
+  // Return focus to whichever trigger opened the view (the folded sheet or the Résumé slip).
+  let opener: HTMLElement = sheet;
 
-  const open = ({ push = true } = {}) => {
+  const open = ({ push = true, trigger = sheet } = {}) => {
     // A work's view may have opened while the sheet was lifting. Two views mustn't stack.
     if (document.querySelector('dialog[open]')) return false;
+    opener = trigger;
     // The pages are only put in the first time, so their pictures load when they're asked for.
     if (!body.childElementCount) body.append(template.content.cloneNode(true));
     dialog.showModal();
@@ -60,7 +63,7 @@ export function createResumeView(cards: CardLookup) {
     pushed = false;
     if (raised) cards.setDown(sheet, 0);
     raised = false;
-    sheet.focus({ preventScroll: true });
+    opener.focus({ preventScroll: true });
   });
   window.addEventListener('popstate', () => {
     if (location.hash === HASH) open({ push: false });
@@ -95,7 +98,7 @@ export function createResumeView(cards: CardLookup) {
     link.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
-      if (!dialog.open) open();
+      if (!dialog.open) open({ trigger: link });
     });
   }
 

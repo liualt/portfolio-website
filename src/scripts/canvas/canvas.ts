@@ -11,9 +11,8 @@
 //   arrow keys                  pan (Shift pans further)
 //   0 or Home                   back to the middle at the opening scale
 
-import { CANVAS_MOMENTUM_DECAY, CANVAS_NO_PAN, CANVAS_SCALE, CANVAS_TOUCH_MAX_SCALE, PAN_PHYSICS } from '../../config/canvas';
+import { CANVAS_NO_PAN, CANVAS_SCALE, CANVAS_TOUCH_MAX_SCALE, PAN_PHYSICS } from '../../config/canvas';
 import { onTokensChange, readLength } from '../shared/tokens';
-import { onTrial } from '../shared/trial';
 import { band, glideAt, glideDistance, releaseVelocity, springAt, unband, type Sample } from './pan-physics';
 
 export interface CanvasState {
@@ -126,15 +125,20 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     const ns = Math.min(CANVAS_TOUCH_MAX_SCALE, Math.max(openScale, scale * factor));
     const k = ns / scale;
     scale = ns;
-    // On a trial page the pinch works on the pull, so a sheet stretched past its edge stays
-    // stretched under the fingers instead of jumping back to the edge.
-    if (trial) follow(cx - (cx - pull.x) * k, cy - (cy - pull.y) * k);
-    else set(cx - (cx - x) * k, cy - (cy - y) * k);
+    // The pinch works on the pull, so a sheet stretched past its edge stays stretched under the
+    // fingers instead of jumping back to the edge.
+    follow(cx - (cx - pull.x) * k, cy - (cy - pull.y) * k);
     redrawSharp();
   };
 
-  /** Put sheet point (px, py) in the middle of the screen. */
-  const centreOn = (px: number, py: number) => set(vw / 2 - px * scale, vh / 2 - py * scale);
+  /** Put sheet point (px, py) in the middle of the screen, optionally gliding there on a spring. */
+  const centreOn = (px: number, py: number, smooth = false) => {
+    const tx = clampAxis(vw / 2 - px * scale, vw, sw);
+    const ty = clampAxis(vh / 2 - py * scale, vh, sh);
+    if (!smooth || reduceMotion.matches) return set(tx, ty);
+    const now = performance.now();
+    runMotion(springTo(tx, x, 0, now, P.snapResponse), springTo(ty, y, 0, now, P.snapResponse));
+  };
 
   const sheetPointOf = (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -145,44 +149,25 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     };
   };
 
-  const recentre = () => {
+  const recentre = (smooth = false) => {
     stopMomentum();
     // Measure first, at whatever scale is showing, then go back to the opening scale.
     const p = options.start ? sheetPointOf(options.start) : { x: sw / 2, y: sh / 2 };
+    const scaled = scale !== openScale;
     scale = openScale;
-    centreOn(p.x, p.y);
+    centreOn(p.x, p.y, smooth && !scaled);
+    if (scaled) redrawSharp();
   };
 
-  // After a drag the sheet keeps gliding a little, like flicking paper across a desk.
+  // After a drag or wheel notch the sheet glides on closed-form physics (pan-physics.ts). Each
+  // axis moves on its own: gliding, springing to a spot, or at rest. Each motion is worked out
+  // from when it started, so a slow frame doesn't change where it lands.
   let momentum = 0;
   const stopMomentum = () => {
     cancelAnimationFrame(momentum);
     momentum = 0;
     wheelTo = null;
   };
-  const startMomentum = (vx: number, vy: number) => {
-    if (reduceMotion.matches) return;
-    let last = performance.now();
-    const step = (now: number) => {
-      // Same as in cards.ts: the first frame can be stamped slightly before `last`.
-      const dt = Math.max(0, Math.min(32, now - last));
-      last = now;
-      const decay = Math.pow(CANVAS_MOMENTUM_DECAY, dt / 16);
-      vx *= decay;
-      vy *= decay;
-      if (Math.hypot(vx, vy) < 0.02) return stopMomentum();
-      // This already runs in a frame, so draw now rather than waiting for the next one.
-      set(x + vx * dt, y + vy * dt);
-      render();
-      momentum = requestAnimationFrame(step);
-    };
-    momentum = requestAnimationFrame(step);
-  };
-
-  // The trial's pan (notes/perf-audit.md, pan-physics.ts). Each axis moves on its own: gliding,
-  // springing to a spot, or at rest. Each motion is worked out from when it started, so a slow
-  // frame doesn't change where it lands.
-  const trial = onTrial();
   const P = PAN_PHYSICS;
   type Motion = { kind: 'glide'; t0: number; p0: number; v0: number } | { kind: 'spring'; t0: number; to: number; x0: number; v0: number; response: number } | null;
   const bounds = (view: number, size: number) => {
@@ -313,14 +298,14 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
         dx = dy;
         dy = 0;
       }
-      if (trial && (mode !== 0 || (e.deltaX === 0 && Math.abs(e.deltaY) >= P.wheelNotch))) {
+      if (mode !== 0 || (e.deltaX === 0 && Math.abs(e.deltaY) >= P.wheelNotch)) {
         // A wheel notch joins any glide already going, so spinning the wheel keeps adding to it.
         if (!wheelTo) stopMomentum();
         return wheelGlide(dx, dy);
       }
       // A trackpad's step while a notch is still gliding (a fast swipe can send both kinds) moves the
       // sheet and the glide's goal alike, so the rest of the glide isn't lost.
-      if (trial && wheelTo) {
+      if (wheelTo) {
         const [lx, hx] = bounds(vw, sw);
         const [ly, hy] = bounds(vh, sh);
         wheelTo = { x: Math.min(hx, Math.max(lx, wheelTo.x - dx)), y: Math.min(hy, Math.max(ly, wheelTo.y - dy)) };
@@ -338,9 +323,8 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
   // with it. It's only there so a second finger makes a pinch: a print is two thirds of a phone's
   // width, so a pinch often starts on one. cards.ts drops the finger here once it lifts the card.
   const pointers = new Map<number, { x: number; y: number; touch: boolean; onCard: boolean }>();
-  let samples: { t: number; dx: number; dy: number }[] = [];
-  // The trial keeps the pointer's own positions for the fit, and the pull behind a drag past the
-  // edge, which the rubber band shows less of.
+  // The pointer's recent positions for the least-squares velocity fit, and the pull behind a drag
+  // past the edge, which the rubber band shows less of.
   let track: Sample[] = [];
   let pull = { x: 0, y: 0 };
 
@@ -367,10 +351,10 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     // Any press stops a glide, even one on a card or a button. Otherwise the sheet keeps sliding
     // under a card that's being dragged, and the card drifts away from the pointer.
     stopMomentum();
-    // A press the sheet doesn't follow still stopped any spring back from the edge above, so on a
-    // trial page the sheet is sent back inside its edges, or it would stay over the black.
+    // A press the sheet doesn't follow still stopped any spring back from the edge above, so send
+    // the sheet back inside its edges rather than leaving it over the black.
     const notMine = () => {
-      if (trial) releaseTrial(0, 0);
+      releaseTrial(0, 0);
     };
     // A 3D object on the sheet, such as the ID card, cancels the press it takes for itself. It
     // still reaches here so the glide above stops under it.
@@ -381,7 +365,6 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     if (blocker && !onCard) return notMine();
     if (!onCard) viewport.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', onCard });
-    samples = [];
     track = [];
     grab();
     viewport.classList.add('is-panning');
@@ -396,19 +379,13 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
       const dx = e.clientX - prev.x;
       const dy = e.clientY - prev.y;
       pointers.set(e.pointerId, { ...prev, x: e.clientX, y: e.clientY });
-      if (trial) {
-        follow(pull.x + dx, pull.y + dy);
-        // Browsers can merge several moves into one event. The merged ones give the fit the
-        // pointer's real path, at its own timings.
-        const moves = e.getCoalescedEvents?.() ?? [];
-        for (const m of moves.length ? moves : [e]) track.push({ t: m.timeStamp, x: m.clientX, y: m.clientY });
-        const newest = track[track.length - 1].t;
-        track = track.filter((s) => newest - s.t <= P.velocityWindow);
-        return;
-      }
-      set(x + dx, y + dy);
-      samples.push({ t: e.timeStamp, dx, dy });
-      samples = samples.filter((s) => e.timeStamp - s.t < 100);
+      follow(pull.x + dx, pull.y + dy);
+      // Browsers can merge several moves into one event. The merged ones give the fit the
+      // pointer's real path, at its own timings.
+      const moves = e.getCoalescedEvents?.() ?? [];
+      for (const m of moves.length ? moves : [e]) track.push({ t: m.timeStamp, x: m.clientX, y: m.clientY });
+      const newest = track[track.length - 1].t;
+      track = track.filter((s) => newest - s.t <= P.velocityWindow);
       return;
     }
 
@@ -419,8 +396,7 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
       pointers.set(e.pointerId, { ...prev, x: e.clientX, y: e.clientY });
       const [c, d] = [...pointers.values()];
       const midAfter = { x: (c.x + d.x) / 2, y: (c.y + d.y) / 2 };
-      if (trial) follow(pull.x + midAfter.x - midBefore.x, pull.y + midAfter.y - midBefore.y);
-      else set(x + midAfter.x - midBefore.x, y + midAfter.y - midBefore.y);
+      follow(pull.x + midAfter.x - midBefore.x, pull.y + midAfter.y - midBefore.y);
       // Only fingers zoom. A mouse and a pen together shouldn't.
       if (c.touch && d.touch && distBefore > 0) {
         const v = viewport.getBoundingClientRect();
@@ -432,30 +408,18 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
   const release = (e: PointerEvent) => {
     if (!pointers.delete(e.pointerId)) return;
     if (pointers.size > 0) {
-      samples = [];
       track = [];
       grab();
       return;
     }
     viewport.classList.remove('is-panning');
-    if (trial) {
-      // A pointer that rested before lifting has stopped, so the sheet stays put, and springs back
-      // if it was pulled past its edge.
-      const last = track[track.length - 1];
-      const moving = last && e.timeStamp - last.t <= P.stoppedAfter;
-      const v = moving ? releaseVelocity(track) : { x: 0, y: 0 };
-      track = [];
-      releaseTrial(v.x, v.y);
-      return;
-    }
-    const recent = samples.filter((s) => e.timeStamp - s.t < 100);
-    // A drag that ended slowly, or paused before letting go, shouldn't glide.
-    if (recent.length > 1 && e.timeStamp - recent[recent.length - 1].t < 50) {
-      const span = Math.max(16, e.timeStamp - recent[0].t);
-      const vx = recent.reduce((sum, s) => sum + s.dx, 0) / span;
-      const vy = recent.reduce((sum, s) => sum + s.dy, 0) / span;
-      startMomentum(vx, vy);
-    }
+    // A pointer that rested before lifting has stopped, so the sheet stays put, and springs back
+    // if it was pulled past its edge.
+    const last = track[track.length - 1];
+    const moving = last && e.timeStamp - last.t <= P.stoppedAfter;
+    const v = moving ? releaseVelocity(track) : { x: 0, y: 0 };
+    track = [];
+    releaseTrial(v.x, v.y);
   };
   viewport.addEventListener('pointerup', release);
   viewport.addEventListener('pointercancel', release);
@@ -468,24 +432,26 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     if (target.closest('dialog[open]')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const step = e.shiftKey ? keyStepLarge : keyStep;
+    const keyPan = (dx: number, dy: number) => {
+      if (!wheelTo) stopMomentum();
+      wheelGlide(dx, dy);
+      return true;
+    };
     const handled = (() => {
       switch (e.key) {
-        case 'ArrowLeft': set(x + step, y); return true;
-        case 'ArrowRight': set(x - step, y); return true;
-        case 'ArrowUp': set(x, y + step); return true;
-        case 'ArrowDown': set(x, y - step); return true;
+        case 'ArrowLeft': return keyPan(-step, 0);
+        case 'ArrowRight': return keyPan(step, 0);
+        case 'ArrowUp': return keyPan(0, -step);
+        case 'ArrowDown': return keyPan(0, step);
         case '0':
-        case 'Home': recentre(); return true;
+        case 'Home': recentre(true); return true;
         default: return false;
       }
     })();
-    if (handled) {
-      e.preventDefault();
-      stopMomentum();
-    }
+    if (handled) e.preventDefault();
   });
 
-  // Tabbing to something off screen brings it into view.
+  // Tabbing to something off screen brings it smoothly into view.
   // Only keyboard focus counts. Pressing a card with the mouse focuses it too, and the sheet
   // jumping away just as someone grabs a card would be wrong.
   sheet.addEventListener('focusin', (e) => {
@@ -497,7 +463,7 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     const visible = r.left >= v.left + pad && r.right <= v.right - pad && r.top >= v.top + pad && r.bottom <= v.bottom - pad;
     if (!visible) {
       const p = sheetPointOf(el);
-      centreOn(p.x, p.y);
+      centreOn(p.x, p.y, true);
     }
   });
 
@@ -575,12 +541,11 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     /** Stop following this pointer, with no glide afterwards. A card calls it when it lifts. */
     dropPointer: (id: number) => {
       if (!pointers.delete(id)) return;
-      samples = [];
       track = [];
       if (pointers.size > 0) return grab();
       viewport.classList.remove('is-panning');
       // A sheet pulled past its edge goes back once nothing holds it.
-      if (trial) releaseTrial(0, 0);
+      releaseTrial(0, 0);
     },
     remeasure: () => {
       measure();

@@ -17,7 +17,7 @@ import { HOME_MARGIN, HOME_MARGIN_PHONE_TRIAL, HOME_OVERREACH } from '../../../c
     var sheet = document.currentScript.parentElement;
     if (!o) return;
     var html = document.documentElement;
-    var margin = html.hasAttribute('data-trial') && html.dataset.screen === 'phone' ? marginPhoneTrial : marginWide;
+    var margin = html.dataset.screen === 'phone' ? marginPhoneTrial : marginWide;
     // A phone stacks from the measured text, so the outline below must see the stacked places.
     o.measure();
     o.place(o.start);

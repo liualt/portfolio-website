@@ -13,7 +13,7 @@ Components use the role tokens in the right column, never raw values.
 | `--paper` | `#dde6ee` | `--color-page` | Every page. Airmail blue, picked on 2026-11-19. It's cool, so the warm work images and the orange lanyard stand out against it, and it keeps the page away from the cream-and-serif AI look. On the canvas it tints the texture through `multiply`. |
 | `--ink-warm-black` | `#2b2a26` | `--color-text`, `--color-heading`, `--color-name`, `--color-role` | Reading text, every heading, the name, the role line and case study titles. |
 | `--graphite-6b` | `#2e2e2e` | `--color-intro`, `--color-link` | The short intro under the name, and links. |
-| `--graphite-mid` | `#4b4b4b` | `--color-muted` | Small secondary text: card meta, credits. |
+| `--graphite-mid` | `#3f3f3f` | `--color-muted` | Small secondary text: card meta, credits. Darkened from `#4b4b4b` on 2026-12-06 so it holds WCAG 2.2 AA (4.5:1) over the recycled paper's dark flecks. |
 | `--paper-slip` | `#fffaf0` | `--color-surface` | Paper objects laid on the canvas, such as the résumé sheet. |
 | `--black` | `#000000` | `--color-edge` | What shows past the edge of the canvas sheet. |
 | `--rule-blue` | pale blue at 40% | `--color-rule` | Ruled lines, which are off. Kept because Eklavya likes the colour. |

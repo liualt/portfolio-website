@@ -183,6 +183,7 @@ export function createViewer(cards: CardLookup) {
   dialog.addEventListener('close', () => {
     const slug = openSlug;
     if (!slug) return;
+    const prev = source;
     if (source) source.style.visibility = '';
     // Every way out ends here, so a lifted print always comes back down to the paper.
     if (source && raised) cards.setDown(source, 0);
@@ -191,6 +192,8 @@ export function createViewer(cards: CardLookup) {
     openSlug = null;
     closing = false;
     body.replaceChildren();
+    // If a secondary print (tabindex="-1") opened the view, hand focus to the work's cover print.
+    if (prev && prev.tabIndex < 0) cards.cardFor(slug)?.focus({ preventScroll: true });
     // If a close was already asked for, going back is under way, so don't go back twice.
     if (location.hash === `#${slug}` && !closeRequested) {
       if (pushed) history.back();

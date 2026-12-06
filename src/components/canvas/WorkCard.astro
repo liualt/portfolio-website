@@ -129,6 +129,7 @@ const style = `--x: ${x}; --y: ${y}; --steps: ${steps}; --w: ${width}; --r: ${ro
       -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
       cursor: pointer;
+      contain: layout style;
     }
 
     .work:global(.is-held) {
@@ -194,17 +195,19 @@ const style = `--x: ${x}; --y: ${y}; --steps: ${steps}; --w: ${width}; --r: ${ro
       line-height: var(--work-caption-leading);
     }
 
-    /* In the one-scale trial a title and its description each stay on one line, lined up on the
-       print's edge away from the name. The section's nearest print only peeks in at the screen's
-       edge on the name's side, so its caption doesn't show there as a few stray letters. A line
-       longer than its print starts --work-caption-clear in from the name's side and runs on
-       outwards ("safe" alignment). On the left of the name the caption is laid out right to left,
-       so its far side is the start and the same rules mirror. */
+    /* In one-scale sizing both lines share the far edge. The caption is one column as wide as its
+       longer line, and each line sits at that column's far end, so a line shorter than the other
+       still ends where it does. The column goes to the print's far edge, or, if it's wider than the
+       print, starts at the print's near edge and runs on outwards ("safe"). On the left of the name
+       the caption is laid out right to left, so its far side is the start and the same rules mirror.
+       A caption the opening view cuts at the screen's edge is hidden until a pan shows it whole
+       (captions.ts). */
     :global(html[data-sizing='one']) .caption {
-      display: flex;
-      flex-direction: column;
-      align-items: safe flex-end;
-      padding-inline-start: var(--work-caption-clear);
+      display: grid;
+      grid-template-columns: max-content;
+      justify-content: safe end;
+      justify-items: end;
+      transition: opacity var(--duration-quick) ease-out;
     }
 
     :global(html[data-sizing='one']) .caption[data-side='left'] {
@@ -217,23 +220,7 @@ const style = `--x: ${x}; --y: ${y}; --steps: ${steps}; --w: ${width}; --r: ${ro
       white-space: nowrap;
     }
 
-    /* The trial on /test: both lines share the far edge. The caption is one column as wide as its
-       longer line, and each line sits at that column's far end, so a line shorter than the other
-       still ends where it does. The column goes to the print's far edge, or, if it's wider than the
-       print, starts at the print's near edge and runs on outwards ("safe"). The old rule aligned
-       each line on its own, so a long line fell back to the near edge while a short one stayed at
-       the far edge, and Lume's and Plenova's lines didn't line up. A caption the opening view cuts
-       at the screen's edge is hidden until a pan shows it whole (captions.ts). */
-    :global(html[data-sizing='one'][data-trial]) .caption {
-      display: grid;
-      grid-template-columns: max-content;
-      justify-content: safe end;
-      justify-items: end;
-      padding-inline-start: 0;
-      transition: opacity var(--duration-quick) ease-out;
-    }
-
-    :global(html[data-trial]) .caption[data-cut] {
+    .caption[data-cut] {
       opacity: 0;
     }
 

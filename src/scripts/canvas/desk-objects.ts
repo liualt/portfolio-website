@@ -6,7 +6,7 @@ import type { SheetView } from '../objects/desk';
 import type { createPresentation } from './present';
 import { HOME_CARD_ANGLE } from '../../config/home-layout';
 import { OBJECT_FRUGAL_MEMORY, OBJECT_INTENT, STILL_ON_PHONE } from '../../config/desk-objects';
-import { isOff, onTrial } from '../shared/trial';
+import { isOff } from '../shared/trial';
 
 type Place = { x: number; y: number };
 
@@ -63,24 +63,25 @@ export function mountDeskObjects(
   // A still-only object still joins the opening, so its picture is set down with the rest. Its
   // mount loads nothing and reports that nothing went live. The canvas isn't hidden, because a
   // hidden mug canvas tells the physics there's no mug to bump into (mugSolid).
-  // ?off=objects on a trial page keeps every object as its still, for the blackout hunt. So does a
-  // visitor who has asked the browser to save data, or a device with little memory, on a trial page.
-  const stillOnly = isOff('objects') || (onTrial() && frugal()) ? objects.map((o) => o.name) : document.documentElement.dataset.screen === 'phone' ? STILL_ON_PHONE : [];
-  // On a trial page each object waits as its picture until someone reaches for it.
-  const lazy = onTrial();
+  // ?off=objects on /test keeps every object as its still, and so does Save-Data or low memory.
+  const stillOnly = isOff('objects') || frugal() ? objects.map((o) => o.name) : document.documentElement.dataset.screen === 'phone' ? STILL_ON_PHONE : [];
+  // Each object waits as its crisp still picture until someone reaches for it, so three.js and
+  // WebGL shader compilation never stall the opening or the first pan.
   for (const { name, arrive, canvas, load } of objects) {
     if (!canvas) continue;
     const still = stillOf(name);
     const live = () => load(canvas).then(() => true, failed(canvas));
     // Only an object with a picture can wait for a reach: the picture is what gets reached for.
-    const waits = lazy && !!still;
+    const waits = !!still;
     const mount = stillOnly.includes(name) ? () => Promise.resolve(false) : waits ? () => reachFor(still).then(live) : live;
     presentation.addObject(still, canvas, mount, arrive, waits);
   }
 
-  // The 3D code downloads once the opening is over and the browser has a moment, so a reach only
-  // waits for the scene to build. A module that's already loading isn't fetched twice.
-  if (lazy) {
+  // On mouse devices with a fast connection, download the 3D code once the opening is over and
+  // the browser is idle so hovering an object mounts immediately. Phones and slow connections skip
+  // eager preloading and fetch three.js only when someone actually touches an object, saving ~650 KB.
+  const canPreload = matchMedia('(hover: hover) and (pointer: fine)').matches && !slowNetwork();
+  if (canPreload && stillOnly.length < objects.length) {
     presentation.landed.then(() =>
       setTimeout(() => {
         const fetchAll = () => objects.filter((o) => !stillOnly.includes(o.name)).forEach((o) => o.preload().catch(() => {}));
@@ -98,6 +99,13 @@ export function mountDeskObjects(
 function frugal() {
   const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
   return !!nav.connection?.saveData || (nav.deviceMemory ?? Infinity) <= OBJECT_FRUGAL_MEMORY;
+}
+
+/** Whether the network is slow enough that eagerly preloading three.js would waste bandwidth. */
+function slowNetwork() {
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+  const type = nav.connection?.effectiveType;
+  return !!nav.connection?.saveData || type === 'slow-2g' || type === '2g' || type === '3g';
 }
 
 /**

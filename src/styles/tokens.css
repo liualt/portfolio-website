@@ -176,8 +176,9 @@
     --paper-slip: #fffaf0;
     --black: #000000;
 
-    /* Real pencil grades and inks, so every colour can be checked against something that exists. */
-    --graphite-mid: #4b4b4b;
+    /* Real pencil grades and inks, so every colour can be checked against something that exists.
+       --graphite-mid is dark enough to hold WCAG AA (4.5:1) even over the recycled paper's dark flecks. */
+    --graphite-mid: #3f3f3f;
     --graphite-6b: #2e2e2e;
     --ink-warm-black: #2b2a26;
     /* Not used yet. Eklavya may use a blue for some sub-headings; the shade isn't picked. */

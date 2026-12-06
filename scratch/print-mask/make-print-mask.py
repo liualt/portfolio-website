@@ -20,4 +20,4 @@ broad = (broad - broad.min()) / (broad.max() - broad.min())
 
 # White keeps the full ink. Light specks drop it by up to 45%, darker patches by up to 12%.
 ink = np.clip(1 - 0.45 * specks - 0.12 * (1 - broad), 0, 1)
-Image.fromarray((ink * 255).round().astype(np.uint8)).save(OUT, quality=70)
+Image.fromarray((ink * 255).round().astype(np.uint8)).save(OUT, quality=50, method=6)

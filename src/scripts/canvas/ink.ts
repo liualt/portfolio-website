@@ -12,7 +12,6 @@
 
 import { INK_BAKE_PAD, INK_MAX_PIXEL_RATIO, INK_REDRAW_DELAY, INK_SUPERSAMPLE, INK_SUPERSAMPLE_BELOW_DPR } from '../../config/canvas';
 import { onTokensChange, readNumber } from '../shared/tokens';
-import { onTrial } from '../shared/trial';
 
 /**
  * SVG filter attributes can't read CSS variables, so the ink numbers are copied over from the
@@ -90,12 +89,13 @@ export function createInk(block: HTMLElement, scale: () => number) {
   const range = document.createRange();
   const highContrast = matchMedia('(forced-colors: active)');
   let ratio = 0;
-  const trial = onTrial();
   // The block's size at the last drawing, so a resize that changed nothing doesn't draw it again.
   let drawnW = 0;
   let drawnH = 0;
 
-  const supersample = () => (!trial || devicePixelRatio < INK_SUPERSAMPLE_BELOW_DPR ? INK_SUPERSAMPLE : 1);
+  // Only supersample on low-DPR screens (e.g. 1x laptops) where rough ink edges otherwise land on
+  // whole pixels. High-DPR phones already have 2.5–3x density.
+  const supersample = () => (devicePixelRatio < INK_SUPERSAMPLE_BELOW_DPR ? INK_SUPERSAMPLE : 1);
   const pixelRatio = () => Math.min(devicePixelRatio * scale() * supersample(), INK_MAX_PIXEL_RATIO);
 
   function draw() {
@@ -112,24 +112,39 @@ export function createInk(block: HTMLElement, scale: () => number) {
     // The scale the block is drawn at right now, measured rather than taken from the canvas
     // state, so the words still land in place if the sheet's transform hasn't caught up yet.
     const s = box.width / parseFloat(getComputedStyle(block).width) || scale();
-    // Room round the block for glyphs that reach past their line, such as a tall capital or an
-    // italic tail, and for the filter's rough edge.
-    const largest = Math.max(...texts.map((t) => parseFloat(getComputedStyle(t).fontSize)));
-    const pad = largest * INK_BAKE_PAD;
-    const w = box.width / s + pad * 2;
-    const h = box.height / s + pad * 2;
-    canvas.width = scratch.width = Math.ceil(w * ratio);
-    canvas.height = scratch.height = Math.ceil(h * ratio);
-    Object.assign(canvas.style, { left: `${-pad}px`, top: `${-pad}px`, width: `${w}px`, height: `${h}px` });
 
-    for (const text of texts) {
+    // Measure each inked text tightly (skipping un-inked siblings like the printed intro) so
+    // feTurbulence only runs over the pixels that actually carry ink.
+    const items = texts.map((text) => {
+      const r = text.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(text).fontSize) * INK_BAKE_PAD;
+      const x0 = (r.left - box.left) / s - pad;
+      const y0 = (r.top - box.top) / s - pad;
+      const x1 = (r.right - box.left) / s + pad;
+      const y1 = (r.bottom - box.top) / s + pad;
+      return { text, x0, y0, x1, y1 };
+    });
+    const minX = Math.min(...items.map((it) => it.x0));
+    const minY = Math.min(...items.map((it) => it.y0));
+    const maxX = Math.max(...items.map((it) => it.x1));
+    const maxY = Math.max(...items.map((it) => it.y1));
+    const w = maxX - minX;
+    const h = maxY - minY;
+    canvas.width = Math.ceil(w * ratio);
+    canvas.height = Math.ceil(h * ratio);
+    Object.assign(canvas.style, { left: `${minX}px`, top: `${minY}px`, width: `${w}px`, height: `${h}px` });
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (const { text, x0, y0, x1, y1 } of items) {
       const key = text.dataset.inkText!;
       const filter = scaledFilter(key, ratio);
       // The colour comes from the text's line, because the text itself is transparent once inked.
       const color = getComputedStyle(text.closest('.t') ?? text).color;
+      scratch.width = Math.max(1, Math.ceil((x1 - x0) * ratio));
+      scratch.height = Math.max(1, Math.ceil((y1 - y0) * ratio));
       sctx.setTransform(1, 0, 0, 1, 0, 0);
       sctx.clearRect(0, 0, scratch.width, scratch.height);
-      sctx.setTransform(ratio, 0, 0, ratio, pad * ratio, pad * ratio);
+      sctx.setTransform(ratio, 0, 0, ratio, -x0 * ratio, -y0 * ratio);
       sctx.fillStyle = color;
 
       // Each word is drawn where the browser laid it out, so the line breaks, the spacing round
@@ -163,8 +178,7 @@ export function createInk(block: HTMLElement, scale: () => number) {
       }
 
       ctx.filter = filter ? `url(#${filter})` : 'none';
-      if (text === texts[0]) ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(scratch, 0, 0);
+      ctx.drawImage(scratch, Math.round((x0 - minX) * ratio), Math.round((y0 - minY) * ratio));
       ctx.filter = 'none';
     }
 
@@ -178,11 +192,10 @@ export function createInk(block: HTMLElement, scale: () => number) {
     timer = window.setTimeout(draw, INK_REDRAW_DELAY);
   };
 
-  // A resize observer reports once as soon as it starts, with the size just drawn. The two below
-  // (the block's own and the one in onTokensChange) drew the whole picture twice more on every
-  // load. The trial skips a report that changed neither the block's size nor the pixel ratio.
+  // A resize observer reports once as soon as it starts, with the size just drawn. Skip any
+  // report that changed neither the block's size nor the pixel ratio.
   const changed = () => {
-    if (trial && block.offsetWidth === drawnW && block.offsetHeight === drawnH && pixelRatio() === ratio) return;
+    if (block.offsetWidth === drawnW && block.offsetHeight === drawnH && pixelRatio() === ratio) return;
     later();
   };
 

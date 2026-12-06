@@ -31,21 +31,18 @@ const { start, areas, layouts = HOME_LAYOUT, sizing } = Astro.props;
     var main = document.currentScript.parentElement;
     var w = main.clientWidth || innerWidth;
     var h = main.clientHeight || innerHeight;
-    // On a trial page, the height that's surely visible: the smallest of the fixed viewport, the
-    // visual viewport and 100svh. A bottom address bar can cover the foot of a fixed element
-    // without shrinking it, and things placed from the bottom edge went under the bar.
-    var trial = root.hasAttribute('data-trial');
+    // The height that's surely visible: the smallest of the fixed viewport, the visual viewport
+    // and 100svh. A bottom address bar can cover the foot of a fixed element without shrinking it,
+    // and things placed from the bottom edge would sit under the bar.
     var seen = h;
-    if (trial) {
-      var probe = document.createElement('div');
-      probe.style.cssText = 'position:fixed;top:0;height:100svh;width:0;visibility:hidden';
-      main.appendChild(probe);
-      var svh = probe.offsetHeight;
-      probe.remove();
-      [svh, window.visualViewport && visualViewport.height, innerHeight].forEach(function (v) {
-        if (v > 0 && v < seen) seen = v;
-      });
-    }
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;height:100svh;width:0;visibility:hidden';
+    main.appendChild(probe);
+    var svh = probe.offsetHeight;
+    probe.remove();
+    [svh, window.visualViewport && visualViewport.height, innerHeight].forEach(function (v) {
+      if (v > 0 && v < seen) seen = v;
+    });
     var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
     var c = layouts[layouts.length - 1];
     for (var i = 0; i < layouts.length; i++) {
@@ -60,7 +57,7 @@ const { start, areas, layouts = HOME_LAYOUT, sizing } = Astro.props;
     // How much of the screen's foot is hidden, in rem of sheet. Things placed up from the bottom
     // edge rise by this much.
     var hidden = (h - seen) / (rem * scale);
-    if (trial && c.name === 'phone') {
+    if (c.name === 'phone') {
       c = Object.assign({}, c, {
         resume: Object.assign({}, c.resume, { x: trialPlaces.resume.x, y: { side: 1, inset: trialPlaces.resume.inset } }),
         figmaBadge: Object.assign({}, c.figmaBadge, { x: trialPlaces.figmaBadge.x, y: { side: 1, inset: trialPlaces.figmaBadge.inset } }),
