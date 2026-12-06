@@ -16,12 +16,8 @@ export const CANVAS_RESTORE_KEY = 'canvas-position';
  */
 export const DRAG_HINT_DISMISS = { distance: 40 };
 
-/** How quickly a flick slows down. Closer to 1 glides further. */
-export const CANVAS_MOMENTUM_DECAY = 0.92;
-
 /**
- * The pan's physics on a trial page (/test, src/scripts/canvas/pan-physics.ts). Speeds are in CSS
- * px per ms and times in ms.
+ * The pan's physics (src/scripts/canvas/pan-physics.ts). Speeds are in CSS px per ms and times in ms.
  *
  * - The release speed is a least-squares fit over the pointer's last `velocityWindow` ms, and a
  *   pointer that hasn't moved for `stoppedAfter` ms before lifting doesn't glide. Both are Android's

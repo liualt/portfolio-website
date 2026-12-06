@@ -631,8 +631,6 @@
     --name-size: 7.6rem;
     --role-size: 2.6rem;
     --intro-size: 1.435rem;
-    /* How far in from the name's side a caption longer than its print starts (WorkCard.astro). */
-    --work-caption-clear: 1rem;
   }
 
   /* Upright tablets and narrow windows open at about 0.7 with the tall intro column, which the

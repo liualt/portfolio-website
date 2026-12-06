@@ -430,7 +430,7 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     if (target.closest('input, select, textarea, [contenteditable]')) return;
     // While a work is open full screen, the arrows and Home belong to it, not the sheet behind.
     if (target.closest('dialog[open]')) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || pointers.size > 0) return;
     const step = e.shiftKey ? keyStepLarge : keyStep;
     const keyPan = (dx: number, dy: number) => {
       if (!wheelTo) stopMomentum();

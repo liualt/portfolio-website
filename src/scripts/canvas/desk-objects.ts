@@ -77,18 +77,27 @@ export function mountDeskObjects(
     presentation.addObject(still, canvas, mount, arrive, waits);
   }
 
-  // On mouse devices with a fast connection, download the 3D code once the opening is over and
-  // the browser is idle so hovering an object mounts immediately. Phones and slow connections skip
-  // eager preloading and fetch three.js only when someone actually touches an object, saving ~650 KB.
-  const canPreload = matchMedia('(hover: hover) and (pointer: fine)').matches && !slowNetwork();
-  if (canPreload && stillOnly.length < objects.length) {
-    presentation.landed.then(() =>
-      setTimeout(() => {
-        const fetchAll = () => objects.filter((o) => !stillOnly.includes(o.name)).forEach((o) => o.preload().catch(() => {}));
-        if ('requestIdleCallback' in window) requestIdleCallback(fetchAll, { timeout: OBJECT_INTENT.preloadAfter * 2 });
-        else fetchAll();
-      }, OBJECT_INTENT.preloadAfter),
-    );
+  // Wait until the browser's load event has finished (progress bar done) and the opening has
+  // landed, then download the 3D modules one by one during idle on fast connections. That keeps
+  // the initial load fast while ensuring the first tap or hover on a 3D object doesn't stall
+  // waiting for a ~650 KB three.js download.
+  if (!slowNetwork() && stillOnly.length < objects.length) {
+    const pageLoaded =
+      document.readyState === 'complete'
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => window.addEventListener('load', () => resolve(), { once: true }));
+    const nextIdle = () =>
+      new Promise<void>((resolve) => {
+        if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: OBJECT_INTENT.preloadAfter * 2 });
+        else setTimeout(resolve, OBJECT_INTENT.preloadAfter);
+      });
+    const queue = objects.filter((o) => !stillOnly.includes(o.name));
+    Promise.all([pageLoaded, presentation.landed]).then(async () => {
+      for (const obj of queue) {
+        await nextIdle();
+        await obj.preload().catch(() => {});
+      }
+    });
   }
 }
 

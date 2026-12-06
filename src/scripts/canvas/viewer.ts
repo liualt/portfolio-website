@@ -192,8 +192,15 @@ export function createViewer(cards: CardLookup) {
     openSlug = null;
     closing = false;
     body.replaceChildren();
-    // If a secondary print (tabindex="-1") opened the view, hand focus to the work's cover print.
-    if (prev && prev.tabIndex < 0) cards.cardFor(slug)?.focus({ preventScroll: true });
+    // If a secondary print (tabindex="-1") opened the view, hand focus to the work's cover print
+    // only when the cover is already in view, so pressing Escape doesn't pan the canvas away.
+    if (prev && prev.tabIndex < 0) {
+      const cover = cards.cardFor(slug);
+      if (cover) {
+        const r = cover.getBoundingClientRect();
+        if (r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight) cover.focus({ preventScroll: true });
+      }
+    }
     // If a close was already asked for, going back is under way, so don't go back twice.
     if (location.hash === `#${slug}` && !closeRequested) {
       if (pushed) history.back();

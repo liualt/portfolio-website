@@ -140,11 +140,15 @@ export function createInk(block: HTMLElement, scale: () => number) {
       const filter = scaledFilter(key, ratio);
       // The colour comes from the text's line, because the text itself is transparent once inked.
       const color = getComputedStyle(text.closest('.t') ?? text).color;
-      scratch.width = Math.max(1, Math.ceil((x1 - x0) * ratio));
-      scratch.height = Math.max(1, Math.ceil((y1 - y0) * ratio));
+      // Align the scratch canvas origin to whole device pixels relative to the main canvas so
+      // compositing at (ox, oy) introduces zero subpixel shift between lines.
+      const ox = Math.floor((x0 - minX) * ratio);
+      const oy = Math.floor((y0 - minY) * ratio);
+      scratch.width = Math.max(1, Math.ceil((x1 - minX) * ratio) - ox);
+      scratch.height = Math.max(1, Math.ceil((y1 - minY) * ratio) - oy);
       sctx.setTransform(1, 0, 0, 1, 0, 0);
       sctx.clearRect(0, 0, scratch.width, scratch.height);
-      sctx.setTransform(ratio, 0, 0, ratio, -x0 * ratio, -y0 * ratio);
+      sctx.setTransform(ratio, 0, 0, ratio, -(minX * ratio + ox), -(minY * ratio + oy));
       sctx.fillStyle = color;
 
       // Each word is drawn where the browser laid it out, so the line breaks, the spacing round
@@ -178,7 +182,7 @@ export function createInk(block: HTMLElement, scale: () => number) {
       }
 
       ctx.filter = filter ? `url(#${filter})` : 'none';
-      ctx.drawImage(scratch, Math.round((x0 - minX) * ratio), Math.round((y0 - minY) * ratio));
+      ctx.drawImage(scratch, ox, oy);
       ctx.filter = 'none';
     }
 
