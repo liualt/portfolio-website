@@ -170,7 +170,7 @@ export const INK_MAX_PIXEL_RATIO = 3;
 export const INK_SUPERSAMPLE = 2;
 
 /**
- * On a trial page (/test) the ink is only supersampled on screens with fewer than this many device
+ * The ink is only supersampled on screens with fewer than this many device
  * pixels per CSS px, the 1x laptop screens where it looked jagged. Phones have 2.5 to 3, where one
  * canvas pixel per device pixel already looks smooth, and supersampling there quadrupled the
  * filter's work and doubled the time until the page was ready (notes/perf-audit.md).
@@ -207,7 +207,7 @@ export const OPENING_RELOAD_KEY = 'canvas-turned';
 export const FRAME_METER = { trail: 150, reportAfter: 300, minFrames: 10 };
 
 /**
- * On a trial page the résumé on the desk is drawn from a picture made from its SVG at build time,
+ * The résumé on the desk is drawn from a picture made from its SVG at build time,
  * instead of the SVG itself. Inside the fold's 3D turn Firefox drew the SVG at its size on screen
  * and then resampled it, so it went soft, more so once lifted. This is the picture's height for a
  * 1x screen, twice the page's 20rem at the default font size, so a lift stays sharp. Screens of 2x

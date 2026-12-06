@@ -1,6 +1,6 @@
 ---
 // Goes last in the sheet, once everything on it has been laid out.
-import { HOME_MARGIN, HOME_MARGIN_PHONE_TRIAL, HOME_OVERREACH } from '../../../config/home-layout';
+import { HOME_MARGIN, HOME_MARGIN_PHONE, HOME_OVERREACH } from '../../../config/home-layout';
 ---
 
 <!--
@@ -11,13 +11,13 @@ import { HOME_MARGIN, HOME_MARGIN_PHONE_TRIAL, HOME_OVERREACH } from '../../../c
   than the screen would be centred and miss the name, so on a screen wider or taller than the
   work it reaches just past the screen's edge instead.
 -->
-<script is:inline define:vars={{ marginWide: HOME_MARGIN, marginPhoneTrial: HOME_MARGIN_PHONE_TRIAL, overreach: HOME_OVERREACH }}>
+<script is:inline define:vars={{ marginWide: HOME_MARGIN, marginPhone: HOME_MARGIN_PHONE, overreach: HOME_OVERREACH }}>
   (function () {
     var o = window.homeOpening;
     var sheet = document.currentScript.parentElement;
     if (!o) return;
     var html = document.documentElement;
-    var margin = html.dataset.screen === 'phone' ? marginPhoneTrial : marginWide;
+    var margin = html.dataset.screen === 'phone' ? marginPhone : marginWide;
     // A phone stacks from the measured text, so the outline below must see the stacked places.
     o.measure();
     o.place(o.start);

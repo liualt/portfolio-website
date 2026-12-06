@@ -1,4 +1,4 @@
-// Captions cut by the screen's edge at the opening (trial pages only).
+// Captions cut by the screen's edge at the opening.
 //
 // The opening view shows the nearest print of each section peeking in at the screen's edge, and its
 // one-line caption runs past the print, so a few stray letters showed at the edge ("ckathon").

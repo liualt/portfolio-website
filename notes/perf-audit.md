@@ -8,13 +8,14 @@ Read this first in a new session. Update it in small edits after each finished s
 
 ### State
 
-- Audit done. Step 6a (the mug stays a still on phones) is on the home page. On 2026-12-03 Eklavya asked for every other step to be built on `/test` only, behind Home.astro's `trial` prop (`data-trial`, `src/scripts/shared/trial.ts`). Steps 1 to 7 are built there, then code-reviewed.
+- Audit done. Step 6a (the mug stays a still on phones) is on the home page. On 2026-12-03 Eklavya asked for every other step to be built on `/test` only, behind Home.astro's `trial` prop (now `tuning`, `src/scripts/shared/tuning.ts`). Steps 1 to 7 are built there, then code-reviewed.
 - Measured on `/test` against the home page: a throttled phone has the card and badge live after 19 s instead of 46 s, the ink is drawn once instead of three times, and the sheet is 6.1 screens instead of 7.1.
 - Not built: baking the ink at build time (step 1's last part), and the native-scroll fallback (step 5), which waits on the blackout hunt.
 - Laptop stutter found (2026-12-03): the pen arrows' live SVG ink filters. `scratch/perf-audit/frames.mjs` pans headless Chromium on the real Intel GPU (`--use-angle=gl-egl`). Late frames on /test went from about 30% to 4% once each `.pointer` got its own layer. The layer goes on the wrapper, because a layer that carries the filter itself reapplies it every frame (that only got to about 19%). The sheet's layer made no difference on the laptop. The reach check and the caption check were cheapened too, though neither was the cause.
 - Blackout found (2026-12-03): `?off=layer` fixed it on Eklavya's phone, pinch included, so trial phones now leave the sheet's layer to the browser by default. Still to try on the laptop: `/test?off=layer`, watching for a hitch at the start of a drag and for blur after a pinch.
-- Next: Eklavya tries `/test` on the phone and the laptop. Settled items then move to the home page by dropping the trial branches.
 - 2026-12-06 deep audit and promotion to `/`: graduated the `/test` pan physics, phone layer management, pen arrow layer isolation, crisp flat-at-rest résumé raster, grid caption alignment + cut-caption hiding, lazy 3D object mounting, adaptive ink supersampling + single draw, and phone `svh` placement onto `/`. Also bounded ink baking tightly to each `[data-ink-text]` element (excluding the printed intro), stopped eager 650 KB three.js preloading on touch/slow connections, lazy-loaded outer off-screen prints, compressed `paper-recycled-print.webp`, scoped `.hint.is-gone` off `<html>`, added CSS containment, darkened `--graphite-mid` to `#3f3f3f` for WCAG AA contrast on textured paper, added smooth keyboard panning/focus glide, fixed skip-link focus and dialog focus restoration.
+- 2026-12-06: PR 33's review fixes are on `dev`. Eklavya asked for everything on `/test` to move to the home page, so the `trial` prop is gone. `/test` keeps the `?off=` and `?frames` tools through the `tuning` prop (`src/scripts/shared/tuning.ts`). On a fast connection phones now preload the 3D code after the opening too.
+- Next: Eklavya checks the home page on the phone and the laptop through the `dev` preview.
 
 ### Guardrails Eklavya set
 

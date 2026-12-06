@@ -1,4 +1,4 @@
-// The arithmetic behind the pan on a trial page (canvas.ts uses it when /test has data-trial).
+// The arithmetic behind the pan (canvas.ts).
 // Each piece follows a platform that's been tuned for years, so the sheet moves the way scroll
 // views already do under a thumb:
 //

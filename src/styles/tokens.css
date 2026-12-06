@@ -353,7 +353,7 @@
     --intro-ink-size: 2;
     /* The arrows' notes are small, so they take a little over half the role line's texture. More
        frayed edge than that and the letters stop reading. */
-    /* The intro printed into the paper's grain (on /test so far): how far its edge softens, and
+    /* The intro printed into the paper's grain: how far its edge softens, and
        how strong that soft edge is. */
     --intro-print-bleed: 0.04em;
     --intro-print-bleed-strength: 55%;
@@ -394,7 +394,7 @@
     --intro-width-tall: 24rem;
     --intro-measure-tall: 16.5;
 
-    /* The Résumé and LinkedIn slips under the intro (on /test so far). They're paper like the
+    /* The Résumé and LinkedIn slips under the intro. They're paper like the
        résumé, laid a little askew, and their text never shows smaller than the Close patches'. The
        sheet opens smaller on smaller screens, so sizes are divided by the opening scale. */
     --slip-size: max(1.125rem, calc(var(--switcher-size) / var(--opening-scale, 0.8)));
@@ -407,7 +407,7 @@
     --actions-gap: 2rem;
     --actions-spacing: 1.25rem;
 
-    /* The pen arrows either side of the name (on /test so far). Where they sit and how wide they
+    /* The pen arrows either side of the name. Where they sit and how wide they
        are is set per composition in home-layout.ts. The stroke is in the drawing's own units, 200
        across. */
     --pointer-stroke: 1.8;

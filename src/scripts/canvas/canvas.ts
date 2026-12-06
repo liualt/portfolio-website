@@ -36,7 +36,7 @@ export interface CanvasOptions {
   /** The saved spot is only used when this returns true. Anything else opens on the start element. */
   restoreWhen?: () => boolean;
   /**
-   * On a trial page, the places a flick can come to rest on, as boxes in viewport px (the name, each
+   * The places a flick can come to rest on, as boxes in viewport px (the name, each
    * section of work). Asked for at each release.
    */
   snapTo?: () => DOMRect[];
@@ -215,7 +215,7 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
   };
 
   /** Let go of the sheet at `vx`, `vy` px per ms: glide, snap to a spot, or spring back from the edge. */
-  const releaseTrial = (vx: number, vy: number) => {
+  const letGo = (vx: number, vy: number) => {
     // Draw any move still waiting for its frame first. The snap spots are measured from the page
     // as drawn, and they're combined with x and y, so the two must agree.
     if (frame) render();
@@ -249,7 +249,7 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     runMotion(motionFrom(x, vx, lx, hx, now), motionFrom(y, vy, ly, hy, now));
   };
 
-  // A mouse wheel's notches glide to their spot instead of jumping 100 px at a time (trial).
+  // A mouse wheel's notches glide to their spot instead of jumping 100 px at a time.
   let wheelTo: { x: number; y: number } | null = null;
   const wheelGlide = (dx: number, dy: number) => {
     const base = wheelTo ?? { x, y };
@@ -354,7 +354,7 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     // A press the sheet doesn't follow still stopped any spring back from the edge above, so send
     // the sheet back inside its edges rather than leaving it over the black.
     const notMine = () => {
-      releaseTrial(0, 0);
+      letGo(0, 0);
     };
     // A 3D object on the sheet, such as the ID card, cancels the press it takes for itself. It
     // still reaches here so the glide above stops under it.
@@ -419,7 +419,7 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
     const moving = last && e.timeStamp - last.t <= P.stoppedAfter;
     const v = moving ? releaseVelocity(track) : { x: 0, y: 0 };
     track = [];
-    releaseTrial(v.x, v.y);
+    letGo(v.x, v.y);
   };
   viewport.addEventListener('pointerup', release);
   viewport.addEventListener('pointercancel', release);
@@ -545,7 +545,7 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
       if (pointers.size > 0) return grab();
       viewport.classList.remove('is-panning');
       // A sheet pulled past its edge goes back once nothing holds it.
-      releaseTrial(0, 0);
+      letGo(0, 0);
     },
     remeasure: () => {
       measure();

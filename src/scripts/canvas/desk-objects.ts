@@ -6,7 +6,7 @@ import type { SheetView } from '../objects/desk';
 import type { createPresentation } from './present';
 import { HOME_CARD_ANGLE } from '../../config/home-layout';
 import { OBJECT_FRUGAL_MEMORY, OBJECT_INTENT, STILL_ON_PHONE } from '../../config/desk-objects';
-import { isOff } from '../shared/trial';
+import { isOff } from '../shared/tuning';
 
 type Place = { x: number; y: number };
 

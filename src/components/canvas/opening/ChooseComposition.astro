@@ -1,7 +1,7 @@
 ---
 // Inline scripts at the top of <main>, run before the sheet is read: one picks the composition and
 // places everything for this screen, the other hides the work for the entrance.
-import { HOME_LAYOUT, HOME_SCALE, PHONE_TRIAL_PLACES, type HomeComposition } from '../../../config/home-layout';
+import { HOME_LAYOUT, HOME_SCALE, type HomeComposition } from '../../../config/home-layout';
 import { OPENING_RELOAD_KEY } from '../../../config/canvas';
 
 interface Props {
@@ -25,7 +25,7 @@ const { start, areas, layouts = HOME_LAYOUT, sizing } = Astro.props;
   is already right, and sets the scale that fits its frame. Things near an edge are placed
   from that edge (HOME_LAYOUT). Everything goes on the html element as custom properties.
 -->
-<script is:inline define:vars={{ layouts, bounds: HOME_SCALE, start, areas, sizing, trialPlaces: PHONE_TRIAL_PLACES }}>
+<script is:inline define:vars={{ layouts, bounds: HOME_SCALE, start, areas, sizing }}>
   (function () {
     var root = document.documentElement;
     var main = document.currentScript.parentElement;
@@ -57,12 +57,6 @@ const { start, areas, layouts = HOME_LAYOUT, sizing } = Astro.props;
     // How much of the screen's foot is hidden, in rem of sheet. Things placed up from the bottom
     // edge rise by this much.
     var hidden = (h - seen) / (rem * scale);
-    if (c.name === 'phone') {
-      c = Object.assign({}, c, {
-        resume: Object.assign({}, c.resume, { x: trialPlaces.resume.x, y: { side: 1, inset: trialPlaces.resume.inset } }),
-        figmaBadge: Object.assign({}, c.figmaBadge, { x: trialPlaces.figmaBadge.x, y: { side: 1, inset: trialPlaces.figmaBadge.inset } }),
-      });
-    }
     var along = function (a, half) { return typeof a === 'number' ? a : a.side * (half - a.inset); };
     var set = function (name, v) { root.style.setProperty('--' + name, round(v)); };
     var alongY = function (a) { return along(a, halfY) - (typeof a !== 'number' && a.side > 0 ? hidden : 0); };

@@ -30,29 +30,26 @@ import ReturnSpot from './opening/ReturnSpot.astro';
 interface Props {
   title?: string;
   noindex?: boolean;
-  /** The hand-drawn arrows that point to the work either side. Only on /test so far. */
+  /** The hand-drawn arrows that point to the work either side. */
   pointers?: boolean;
-  /** The Résumé and LinkedIn slips under the intro. Only on /test so far. */
+  /** The Résumé and LinkedIn slips under the intro. */
   actions?: boolean;
-  /**
-   * The intro printed into the paper's grain as live text, instead of baked ink. Only on /test
-   * so far, to compare.
-   */
+  /** The intro printed into the paper's grain as live text, instead of baked ink. */
   printIntro?: boolean;
   /**
-   * The one-scale trial: text has one size on the sheet per composition and scales with
-   * everything else, and phones fit the screen's width with bigger work. On the home page and /test since 2026-12-02.
+   * One-scale sizing: text has one size on the sheet per composition and scales with everything
+   * else, and phones fit the screen's width with bigger work.
    */
   oneScale?: boolean;
   /**
-   * The fixes from the 2026-12-03 audit (notes/perf-audit.md), on /test only until Eklavya has
-   * tried them on the phone. Sets data-trial on the html element, which the scripts read through
-   * src/scripts/shared/trial.ts. On a trial page ?off= with any of hint, mask, layer, objects and
-   * filters turns suspects of the phone blackout off (data-off), so each can be tried alone on the phone.
+   * Marks the tuning page (/test) with data-tuning on the html element, which the scripts read
+   * through src/scripts/shared/tuning.ts. There, ?off= with any of hint, mask, layer, objects and
+   * filters turns suspects of the phone blackout off (data-off), so each can be tried alone on the
+   * phone, and ?frames shows the frame meter.
    */
-  trial?: boolean;
+  tuning?: boolean;
 }
-const { title = `${site.name}, ${site.role}`, noindex = false, pointers = false, actions = false, printIntro = false, oneScale = false, trial = false } = Astro.props;
+const { title = `${site.name}, ${site.role}`, noindex = false, pointers = false, actions = false, printIntro = false, oneScale = false, tuning = false } = Astro.props;
 
 const start = HOME_START;
 
@@ -79,11 +76,11 @@ const areas: AreaPlace[] = CANVAS_AREAS.map((a) => {
 
 <Base title={title} noindex={noindex}>
   {
-    trial && (
+    tuning && (
       <script is:inline slot="head">
         (function () {
           var root = document.documentElement;
-          root.dataset.trial = '';
+          root.dataset.tuning = '';
           var off = new URLSearchParams(location.search).get('off');
           if (off) root.dataset.off = off.split(',').join(' ');
         })();
@@ -155,7 +152,7 @@ const areas: AreaPlace[] = CANVAS_AREAS.map((a) => {
   import { setMugPlace } from '../../scripts/canvas/physics';
   import { mountDeskObjects } from '../../scripts/canvas/desk-objects';
   import { reloadOnResize } from '../../scripts/canvas/recompose';
-  import { isOff, onTrial } from '../../scripts/shared/trial';
+  import { isOff, onTuningPage } from '../../scripts/shared/tuning';
   import { hideCutCaptions } from '../../scripts/canvas/captions';
   import { createFrameMeter } from '../../scripts/canvas/frame-meter';
 
@@ -236,7 +233,7 @@ const areas: AreaPlace[] = CANVAS_AREAS.map((a) => {
   const ink = createInk(nameBlock, () => canvas.state().scale);
   onPan.push(ink.rescale);
 
-  // The printed intro (on /test so far) is masked by the paper's own tile, so the specks in its
+  // The printed intro is masked by the paper's own tile, so the specks in its
   // ink fall on the paper's own fibres. The tile repeats from the sheet's corner, so the mask is
   // shifted back by the intro's place on the sheet. Its place only changes when the intro rewraps.
   const print = document.querySelector<HTMLElement>('[data-print]');
@@ -251,7 +248,7 @@ const areas: AreaPlace[] = CANVAS_AREAS.map((a) => {
     align();
     document.fonts.ready.then(align);
     new ResizeObserver(align).observe(nameBlock);
-    // ?off=mask on a trial page leaves the intro as plain live text, for the blackout hunt.
+    // ?off=mask on the tuning page leaves the intro as plain live text, for the blackout hunt.
     if (!isOff('mask')) {
       const mask = new Image();
       mask.src = printMask;
@@ -261,7 +258,7 @@ const areas: AreaPlace[] = CANVAS_AREAS.map((a) => {
 
   mountDeskObjects(presentation, { viewport, sheet, state: canvas.state, onChange: (f: () => void) => onPan.push(f) }, places);
 
-  // The pen arrows (on /test so far) draw themselves once everything has been set down.
+  // The pen arrows draw themselves once everything has been set down.
   if (document.querySelector('[data-pointer]')) {
     presentation.landed.then(() => {
       const root = document.documentElement;
@@ -292,7 +289,7 @@ const areas: AreaPlace[] = CANVAS_AREAS.map((a) => {
   }
 
   // /test?frames shows how many frames came late during the last pan (frame-meter.ts).
-  if (onTrial() && new URLSearchParams(location.search).has('frames')) {
+  if (onTuningPage() && new URLSearchParams(location.search).has('frames')) {
     const meter = createFrameMeter();
     onPan.push(meter.moved);
   }
@@ -512,7 +509,7 @@ const areas: AreaPlace[] = CANVAS_AREAS.map((a) => {
       filter: url('#ink-intro');
     }
 
-    /* The intro printed into the paper (on /test so far). Real ink at this size doesn't fray
+    /* The intro printed into the paper. Real ink at this size doesn't fray
        visibly; what makes it belong to the paper is the paper's grain showing through it and an
        edge a hair soft. So the text stays live, masked by a texture made from the paper tile and
        lined up with the tile under it, and a faint shadow of its own colour softens the edge.

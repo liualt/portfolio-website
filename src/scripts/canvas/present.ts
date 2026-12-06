@@ -46,7 +46,7 @@ interface DeskObject {
   arrive: Arrival;
   /** When the picture's arrival ends, so a canvas that takes over partway can finish it. */
   slideEnd: number;
-  /** Mounts only when someone reaches for it (trial), so nothing waits on it. */
+  /** Mounts only when someone reaches for it, so nothing waits on it. */
   lazy: boolean;
 }
 
