@@ -27,6 +27,13 @@ export const HOME_START = { x: 144, y: 75 };
 export const HOME_MARGIN = 16;
 
 /**
+ * The same margin on phones. A phone draws its work 1.4 times larger, so
+ * 16rem of bare paper on every side made the sheet about seven screens big, and every pan or pinch
+ * had that much more to draw (notes/perf-audit.md). 10rem is still over half a print's height.
+ */
+export const HOME_MARGIN_PHONE = 10;
+
+/**
  * The prints at 0.85 of PRINT_HEIGHT in canvas-layout.ts. The sheet opens at about 0.9 on a laptop
  * rather than 0.8, so on screen they come out a little under that size.
  */
@@ -106,7 +113,7 @@ export interface HomeComposition {
   product: { edge: Axis; rows: number[] };
   brand: { edge: Axis; rows: number[] };
   /**
-   * The pen arrows that point to each section (HomePointers.astro, on /test so far): the middle of
+   * The pen arrows that point to each section (HomePointers.astro): the middle of
    * each drawing, its width in rem and its turn in degrees. Phones have no room for them and show
    * the drag hint instead, under the slips (`stack.hint`).
    */
@@ -190,9 +197,15 @@ export const HOME_LAYOUT: HomeComposition[] = [
     // Phones upright. A phone shows about 40rem across, which is only the name and a little either
     // side, so the opening keeps to the name and a pinwheel of things cut by the edges: the mug in
     // the top-left corner with its stain off screen, the card hanging top right, and the résumé
-    // rising from the bottom left with its header showing. The work sits beside the name as on
-    // every other screen, a swipe left or right away. The nearest print of each section shows a
-    // sliver at the edge, so there's visibly more paper to either side.
+    // rising from the bottom with its header showing. The work sits beside the name as on every
+    // other screen, a swipe left or right away. The nearest print of each section shows a sliver
+    // at the edge, so there's visibly more paper to either side.
+    //
+    // The résumé and the badge are the two things to pick up under the slips, so they sit as a pair
+    // either side of the middle rather than at the corners. The résumé's x is its left edge and the
+    // badge's x is its middle. Their insets count up from the bottom of the part of the screen that
+    // shows, which on a phone with its address bar at the bottom ends above the bar
+    // (ChooseComposition.astro). The résumé shows about 12 of its 20rem.
     name: 'phone',
     minAspect: 0,
     frame: { w: 42, h: 84 },
@@ -200,8 +213,8 @@ export const HOME_LAYOUT: HomeComposition[] = [
     column: 'tall',
     idCard: { x: { side: 1, inset: 11 }, y: { side: -1, inset: 9 } },
     coffeeMug: { x: { side: -1, inset: 2 }, y: { side: -1, inset: 3 } },
-    figmaBadge: { x: 11, y: { side: 1, inset: 5 } },
-    resume: { x: -18, y: { side: 1, inset: 9 }, rotate: -4 },
+    figmaBadge: { x: 7, y: { side: 1, inset: 7 } },
+    resume: { x: -15, y: { side: 1, inset: 12 }, rotate: -4 },
     product: { edge: { side: -1, inset: 0.5 }, rows: [-22, -1.6] },
     brand: { edge: { side: 1, inset: 0.5 }, rows: [-13, 7.4] },
     stack: { nameTop: 24, hint: 6.25, resumeGap: 10.75, badgeGap: 15.75 },

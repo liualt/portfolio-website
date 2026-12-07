@@ -116,9 +116,13 @@ export const BADGE_BOUNCE = 0.25;
 export const BADGE_DRAG_SMOOTHING = 0.6;
 export const BADGE_SLEEP_SPEED = 6;
 
-/** Device pixels per CSS px at most, less on touch screens, and the most the buffer may hold. */
+/**
+ * Device pixels per CSS px at most, less on touch screens, and the most the buffer may hold.
+ * The badge is small and its enamel is smooth, so 1.5 device pixels per CSS px on touch draws
+ * about half the pixels of 2 for little visible loss (notes/perf-audit.md).
+ */
 export const BADGE_MAX_PIXEL_RATIO = 2.5;
-export const BADGE_MAX_PIXEL_RATIO_TOUCH = 2;
+export const BADGE_MAX_PIXEL_RATIO_TOUCH = 1.5;
 export const BADGE_MAX_BUFFER_PIXELS = 2_000_000;
 
 /** Screens this dense or denser skip multisampling. */

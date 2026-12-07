@@ -71,15 +71,21 @@ const rowTop = (r: number) => round(area.top + m.headingToRow + r * m.rowPitch);
 const headingTop = rowVars ? `calc(var(--${area.id}-row-0, ${rowTop(0)}) - ${m.headingToRow} * var(--work-scale, 1))` : area.top;
 
 const prints = rows.flatMap((items, r) =>
-  items.map((it, i) => ({
-    ...it,
-    x: desk.xs[r][i],
+  items.map((it, i) => {
     // How many gaps lie between this print and the edge, signed by the side it's packed towards,
     // for the extra room a composition can add between prints (`workGap`).
-    steps: area.side === 'left' ? -(items.length - 1 - i) : i,
-    y: rowVars ? `var(--${area.id}-row-${r}, ${rowTop(r)})` : rowTop(r),
-    later: area.laterRows?.includes(r) ?? false,
-  })),
+    const steps = area.side === 'left' ? -(items.length - 1 - i) : i;
+    return {
+      ...it,
+      x: desk.xs[r][i],
+      steps,
+      y: rowVars ? `var(--${area.id}-row-${r}, ${rowTop(r)})` : rowTop(r),
+      // Only the print at the edge facing the name peeks into the opening view; outer prints start
+      // lazy so phones and laptops don't download them before the opening, while prints.ts promotes
+      // any that happen to be visible (e.g. on ultrawide screens) and loads the rest on idle.
+      later: (area.laterRows?.includes(r) ?? false) || steps !== 0,
+    };
+  }),
 );
 ---
 
@@ -106,6 +112,7 @@ const prints = rows.flatMap((items, r) =>
       white-space: nowrap;
       transform: translateX(-50%);
       text-align: center;
+      contain: layout style;
     }
 
     .heading {

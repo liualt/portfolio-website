@@ -46,6 +46,8 @@ interface DeskObject {
   arrive: Arrival;
   /** When the picture's arrival ends, so a canvas that takes over partway can finish it. */
   slideEnd: number;
+  /** Mounts only when someone reaches for it, so nothing waits on it. */
+  lazy: boolean;
 }
 
 type Arrival = 'slide' | 'set-down';
@@ -271,10 +273,10 @@ export function createPresentation({ viewport, sheet, start, setDown }: Options)
      * A 3D object with a still picture that shows until it has drawn. Its canvas stays clear
      * until then. `mount` is called when it's time to load it.
      */
-    addObject(still: HTMLImageElement | null, canvas: HTMLElement, mount: () => Promise<boolean>, arrive: Arrival) {
+    addObject(still: HTMLImageElement | null, canvas: HTMLElement, mount: () => Promise<boolean>, arrive: Arrival, lazy = false) {
       canvas.style.opacity = '0';
       // Without the opening, the pictures are already on the paper.
-      objects.push({ still, canvas, mount, arrive, landed: !active, slideEnd: 0 });
+      objects.push({ still, canvas, mount, arrive, landed: !active, slideEnd: 0, lazy });
     },
     /** Start, once every object has been added. */
     begin() {
@@ -282,6 +284,8 @@ export function createPresentation({ viewport, sheet, start, setDown }: Options)
         landedAll();
         // Nothing is waiting on the objects, so they load once the page has settled, one after another.
         objects.forEach((obj, i) => {
+          // A lazy object's mount waits for a reach by itself, and nothing waits for it.
+          if (obj.lazy) return void mountObject(obj);
           mounts.push(
             new Promise<void>((resolve) => {
               const go = () => mountObject(obj).then(resolve, resolve);
@@ -310,7 +314,7 @@ export function createPresentation({ viewport, sheet, start, setDown }: Options)
         begun = true;
         clearTimeout(cap);
         reveal();
-        objects.forEach((obj) => mounts.push(mountObject(obj)));
+        objects.forEach((obj) => (obj.lazy ? void mountObject(obj) : mounts.push(mountObject(obj))));
         allMounted();
       };
       // The prints wait for the paper cover too (PaperCover.astro and LiftCover.astro), so they're set down on a finished

@@ -298,11 +298,38 @@ const swipe = 'M480 -860Q392 -860 311.0 -829.0Q230 -798 164 -740H250Q263 -740 27
       --delay: 0ms;
     }
 
-    /* Gone once the visitor has panned (Home.astro). It comes after the drawing rules so its own
-       fade, with no delay, wins. */
-    :global(html.has-panned) .hint {
+    /* Gone once the visitor has panned (Home.astro). The hint has its own opacity layer so its
+       fade during the first pan only changes that layer's opacity without rerunning the ink filter
+       over the sheet underneath, and drops visibility once gone. */
+    .hint {
+      will-change: opacity;
+    }
+
+    :global(html.is-drawing) .hint:global(.is-gone),
+    .hint:global(.is-gone) {
       opacity: 0;
-      transition: opacity var(--duration-pointer-note) var(--ease-out);
+      visibility: hidden;
+      transition:
+        opacity var(--duration-pointer-note) var(--ease-out),
+        visibility 0s linear var(--duration-pointer-note);
+    }
+
+    /* Each arrow and its note share a small layer of their own. Their ink filters are SVG filters,
+       and inside the sheet's layer the browser ran them again for every patch of sheet a pan
+       redrew. The layer goes on the wrapper, not on the filtered parts: a layer that carries a
+       filter itself gets the filter applied again on every frame. */
+    .pointer {
+      will-change: transform;
+    }
+
+    /* The blackout hunt on /test: ?off=hint leaves the hint out, and ?off=filters draws the arrows,
+       notes and hint without their live ink filters. */
+    :global(html[data-off~='hint']) .hint {
+      display: none;
+    }
+
+    :global(html[data-off~='filters']) :is(.drawing, .note, .hint) {
+      filter: none;
     }
   }
 </style>

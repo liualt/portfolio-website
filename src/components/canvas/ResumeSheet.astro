@@ -11,7 +11,10 @@
 //
 // The page is the PDF turned into an SVG (src/assets/resume/, see the README), so it stays sharp
 // at any zoom and weighs less than a picture would.
+import { getImage } from 'astro:assets';
 import { resumePages } from '../../scripts/shared/resume-pages';
+import { RESUME_RASTER_HEIGHT } from '../../config/canvas';
+import resumeSvg from '../../assets/resume/page-1.svg';
 
 interface Props {
   /**
@@ -27,6 +30,10 @@ interface Props {
 
 const { x, y, rotate, present = false } = Astro.props;
 const first = resumePages[0];
+// Two sizes, and the browser takes the one for the screen's density: the 1x picture on a laptop,
+// twice that on a phone. Drawing from a 2x raster instead of the 273 KB SVG saves over 200 KB on
+// load and keeps the folded page sharp in Firefox.
+const raster = await getImage({ src: resumeSvg, height: RESUME_RASTER_HEIGHT, format: 'webp', densities: [1, 2] });
 // The width follows from the height token and the page's own shape, so a page of another size
 // still lies right.
 const ratio = first.width / first.height;
@@ -53,7 +60,7 @@ const style = `--x: ${x}; --y: ${y}; --r: calc(${rotate} * 1deg); --page-ratio: 
       {
         ['top', 'bottom'].map((half) => (
           <span class={`half half-${half}`}>
-            <img src={first.src} width={first.width} height={first.height} alt="" decoding="async" draggable="false" class="page" />
+            <img src={raster?.src ?? first.src} srcset={raster?.srcSet.attribute || undefined} width={first.width} height={first.height} alt="" decoding="async" draggable="false" class="page" />
           </span>
         ))
       }
@@ -85,6 +92,7 @@ const style = `--x: ${x}; --y: ${y}; --r: calc(${rotate} * 1deg); --page-ratio: 
       -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
       cursor: pointer;
+      contain: layout style;
     }
 
     .resume:global(.is-held) {
@@ -176,6 +184,25 @@ const style = `--x: ${x}; --y: ${y}; --r: calc(${rotate} * 1deg); --page-ratio: 
       top: 50%;
       transform-origin: top;
       transform: rotateX(var(--fold));
+    }
+
+    /* At rest, while nothing moves it, the fold is drawn flat. Each half is squashed towards the
+       crease by the cosine of its turn, which is the height the turn gives it seen from above, and
+       the shading on top is the same. Firefox doesn't smooth the edges of 3D-turned layers
+       (Mozilla bug 1662766) and resamples what's inside them, so at rest the page has crisp edges
+       and a sharp picture. The 3D turn comes back while it's held or moving, when its perspective
+       shows. The transparent outline smooths the 3D layer's edges in Firefox while it does. */
+    .resume:not(:global(.is-moving), :global(.is-held)) .fold {
+      perspective: none;
+      transform-style: flat;
+    }
+
+    .resume:not(:global(.is-moving), :global(.is-held)) .half {
+      transform: scaleY(cos(var(--fold)));
+    }
+
+    .resume .half {
+      outline: 1px solid transparent;
     }
 
     /* Each half shows its half of the same picture. */

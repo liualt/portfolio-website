@@ -52,5 +52,5 @@ description: Lessons from building the 3D objects that lie on the canvas paper (
 
 - If size, colour, position or layout changed, remake the object's still picture with the tool in `scratch/`. Otherwise the opening shows the old look and then jumps.
 - Numbers go in `src/config/` and colours, lengths and shadows go in `tokens.css`. `npm run check` fails on raw hex.
-- To check colour, take a headless screenshot (command in `CLAUDE.md`) and compare sampled pixels with the source art. That's how the tone-mapping shift was found. Use Chrome only to check a drag or a throw. For a 375px check, set the canvas width in its style, because the window manager ignores `resize_window`.
+- To check colour, take a headless screenshot (command in `AGENTS.md`) and compare sampled pixels with the source art. That's how the tone-mapping shift was found. Use Chrome only to check a drag or a throw. For a 375px check, set the canvas width in its style, because the window manager ignores `resize_window`.
 - Budget, measured on the ID card: about 0.8 ms median per drawn frame on desktop, 5 draw calls, nothing drawn at rest. A new object that costs much more needs a reason.

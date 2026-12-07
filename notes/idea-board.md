@@ -12,10 +12,13 @@ Last updated 2026-12-02.
 - On the canvas: the paper sheet, the inked name block, the intro, panning with momentum, arrow keys, Home, touch pinch and position restore. The two work sections with Eklavya's images, picking up and dropping, the full-screen view for works that aren't case studies, and the view transition into and out of case studies. The ID card, the coffee mug, the Figma badge, the résumé, the Résumé and LinkedIn slips, and the pen arrows to the work.
 - Since 2026-11-26 each type of screen has its own composition (`home-layout.ts`), and the sheet is cut to its content. The music player and its discs left the home page and stay on `/test/desk`.
 - Since 2026-12-02 the home page has the pen arrows, the slips, the printed intro and one scale for everything (`home-layout-one-scale.ts`, `data-sizing="one"` in `tokens.css`), all tried on `/test` first. The home page gives text a smallest size on screen, so on phones the text stayed the same size while everything around it grew or shrank, and each phone looked different. Now a phone fits the frame's width, the text and work scale with the sheet, prints are about two thirds of the screen wide, and captions stay on one line. Laptops and tablets keep the home page's slips, notes and captions, and show less of the edge prints.
+- Since 2026-12-06 the home page has every fix from the performance audit that was tried on `/test` (`notes/perf-audit.md`), and nothing is on trial there.
 - `npm run check:layout` measures the home page (or another, with `PAGE=/test`) at seven phone sizes and four larger screens. It fails on text under its smallest size, captions that wrap, a name that isn't two lines, overlaps, the text column running off screen, and phones whose sizes differ in proportion. Run it before committing layout changes.
 - Drafted from the résumé on 2026-11-19, for Eklavya to check: the intro, the section sub-lines, the works' covers lines and the search description.
 
 ### Next
+
+The 2026-12-03 performance and regressions audit, its plan and a handoff are in `notes/perf-audit.md`. Start there.
 
 1. The about and contact area. Email, LinkedIn and the texture credit showed only in simple view, so the live site has none of them until it's built.
 2. The case study layout, once it's designed.
@@ -176,7 +179,7 @@ So they don't come back by accident:
 ### Hosting and pages
 
 - Cloudflare Workers with static assets, connected to the GitHub repo. `wrangler.jsonc` points it at `dist/`. The production branch is `prod`, and pushes to `dev` get preview addresses. The Namecheap domain goes under the Worker's Domains & Routes once its DNS is on Cloudflare.
-- `/` is the canvas. `/work/<project>/` is a case study: the shared top (Close, title, covers line, cover), then plain reading text until the new layout. `/test` renders the home sheet itself (`Home.astro`, with props for what's on trial), so it always matches the home page, and ships with the site. `/test/desk` is the tuning page for desk objects.
+- `/` is the canvas. `/work/<project>/` is a case study: the shared top (Close, title, covers line, cover), then plain reading text until the new layout. `/test` renders the home sheet itself (`Home.astro`, with props for what's on trial, and `tuning` for the `?off=` and `?frames` tools), so it always matches the home page, and ships with the site. `/test/desk` is the tuning page for desk objects.
 - The canvas saves the visitor's spot in `sessionStorage` and returns them there.
 
 ### Stack

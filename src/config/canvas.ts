@@ -16,8 +16,37 @@ export const CANVAS_RESTORE_KEY = 'canvas-position';
  */
 export const DRAG_HINT_DISMISS = { distance: 40 };
 
-/** How quickly a flick slows down. Closer to 1 glides further. */
-export const CANVAS_MOMENTUM_DECAY = 0.92;
+/**
+ * The pan's physics (src/scripts/canvas/pan-physics.ts). Speeds are in CSS px per ms and times in ms.
+ *
+ * - The release speed is a least-squares fit over the pointer's last `velocityWindow` ms, and a
+ *   pointer that hasn't moved for `stoppedAfter` ms before lifting doesn't glide. Both are Android's
+ *   VelocityTracker numbers. The speed is capped at `maxSpeed`.
+ * - A glide slows by `decay` every ms, iOS's normal scroll deceleration (0.998), and stops below
+ *   `stopSpeed`. A flick of 2 px/ms travels about 1000 px.
+ * - Past the sheet's edge a drag stretches like iOS's rubber band, `rubber` (0.55) being Apple's
+ *   constant, and springs back with no wobble, settling in about `bounceResponse`.
+ * - A flick that would land within `snapRadius` of the screen's shorter side from the name or a
+ *   section's middle carries on into it on a spring settling in about `snapResponse`. Only a flick
+ *   that would travel `snapMinTravel` of the shorter side snaps, so slow drags stay where they're put.
+ * - A mouse wheel's notch glides to its spot over about 3 times `wheelSmoothing` instead of
+ *   jumping. A notch is a line or page step, or a vertical step of at least `wheelNotch` px.
+ *   Trackpads send smaller steps far more often and stay one to one.
+ */
+export const PAN_PHYSICS = {
+  velocityWindow: 100,
+  stoppedAfter: 40,
+  maxSpeed: 8,
+  decay: 0.998,
+  stopSpeed: 0.02,
+  rubber: 0.55,
+  bounceResponse: 400,
+  snapRadius: 0.22,
+  snapMinTravel: 0.3,
+  snapResponse: 550,
+  wheelSmoothing: 60,
+  wheelNotch: 50,
+};
 
 /**
  * On touch screens, two fingers can pinch the canvas up to this scale and back down to the
@@ -140,6 +169,14 @@ export const INK_MAX_PIXEL_RATIO = 3;
  */
 export const INK_SUPERSAMPLE = 2;
 
+/**
+ * The ink is only supersampled on screens with fewer than this many device
+ * pixels per CSS px, the 1x laptop screens where it looked jagged. Phones have 2.5 to 3, where one
+ * canvas pixel per device pixel already looks smooth, and supersampling there quadrupled the
+ * filter's work and doubled the time until the page was ready (notes/perf-audit.md).
+ */
+export const INK_SUPERSAMPLE_BELOW_DPR = 2;
+
 /** After a pinch, resize or font size change, the ink is drawn again once things hold still this long, in ms. */
 export const INK_REDRAW_DELAY = 200;
 
@@ -161,3 +198,22 @@ export const OPENING_FIT = { shortSide: 40, minScale: 0.56 };
  * dragging a window narrow never reloads it.
  */
 export const OPENING_RELOAD_KEY = 'canvas-turned';
+
+/**
+ * The /test?frames meter (frame-meter.ts). It keeps timing frames for `trail` ms after the sheet's
+ * last move, so a glide counts, reports `reportAfter` ms after that, and skips a pan of fewer than
+ * `minFrames` frames.
+ */
+export const FRAME_METER = { trail: 150, reportAfter: 300, minFrames: 10 };
+
+/**
+ * The résumé on the desk is drawn from a picture made from its SVG at build time,
+ * instead of the SVG itself. Inside the fold's 3D turn Firefox drew the SVG at its size on screen
+ * and then resampled it, so it went soft, more so once lifted. This is the picture's height for a
+ * 1x screen, twice the page's 20rem at the default font size, so a lift stays sharp. Screens of 2x
+ * and up get one twice as tall, enough for a pinch on a 3x phone.
+ */
+export const RESUME_RASTER_HEIGHT = 640;
+
+/** How long the sheet stays still before a cut caption is checked again, in ms (captions.ts). */
+export const CAPTION_CHECK_AFTER = 120;

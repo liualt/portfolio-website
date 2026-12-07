@@ -5,6 +5,9 @@ import mdx from '@astrojs/mdx';
 // tokens.css maps each family's variable to a role (--font-display, --font-hand and so on).
 export default defineConfig({
   integrations: [mdx()],
+  // The résumé's page is an SVG made from the PDF, and the desk on /test draws it from a picture
+  // made from that SVG at build time (ResumeSheet.astro). It's our own file, so rasterizing it is safe.
+  image: { dangerouslyProcessSVG: true },
   fonts: [
     {
       provider: fontProviders.fontsource(),

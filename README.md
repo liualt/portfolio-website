@@ -2,7 +2,7 @@
 
 The portfolio of Eklavya Nathani, a UI/UX designer. The home page (`/`) is one bounded sheet of flecked airmail-blue paper. Visitors pan around it, and touch screens can pinch it up to 150%. The name, the role line and a short text sit in the middle, with UI/UX work on one side and branding work on the other. Each type of screen gets its own composition, and the sheet is cut to fit what's on it. Visitors can drag any print around. Case studies open their own page at `/work/<project>/`, and the other works open full screen on the canvas. Either way the clicked print grows into the page. The résumé, the ID card, the mug and a Figma badge lie on the desk too. The about area comes next.
 
-`CLAUDE.md` has the working rules. The design rules, the plan and the idea board are kept locally and aren't part of this repo.
+`AGENTS.md` has the working rules. The design rules, the plan and the idea board are kept locally and aren't part of this repo.
 
 ## Running it
 
@@ -35,8 +35,9 @@ Cloudflare Workers hosts the site. Cloudflare watches the GitHub repo and builds
 │   └── check.yml                  Check and build on pushes to dev and on pull requests
 ├── .claude/skills/                Project skills: building the 3D desk objects, and the UI review
 ├── designs/                       Eklavya's raw Figma exports, converted into src/assets/ for the site
-├── notes/                         DESIGN.md (how the site looks and moves) and idea-board.md (the plan)
+├── notes/                         DESIGN.md (how the site looks and moves), idea-board.md (the plan) and perf-audit.md (the 2026-12-03 audit and handoff)
 ├── scratch/stills/                The tool that remakes the 3D objects' still pictures
+├── scratch/perf-audit/            The measuring scripts from the 2026-12-03 audit
 ├── .node-version                  The Node version Cloudflare builds with
 ├── wrangler.jsonc                 Cloudflare config: serve dist/ as static files
 ├── astro.config.mjs               Astro config, MDX and the fonts API

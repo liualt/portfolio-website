@@ -176,8 +176,9 @@
     --paper-slip: #fffaf0;
     --black: #000000;
 
-    /* Real pencil grades and inks, so every colour can be checked against something that exists. */
-    --graphite-mid: #4b4b4b;
+    /* Real pencil grades and inks, so every colour can be checked against something that exists.
+       --graphite-mid is dark enough to hold WCAG AA (4.5:1) even over the recycled paper's dark flecks. */
+    --graphite-mid: #3f3f3f;
     --graphite-6b: #2e2e2e;
     --ink-warm-black: #2b2a26;
     /* Not used yet. Eklavya may use a blue for some sub-headings; the shade isn't picked. */
@@ -264,6 +265,9 @@
     --measure: 62ch;
     --target-min: 2.75rem;
     --radius-patch: 0.75rem;
+    /* The /test?frames readout, a tuning tool, not part of the design. It sits over everything. */
+    --frame-meter-padding: 0.4em 0.7em;
+    --frame-meter-layer: 10;
     /* Work images are prints, so their corners are square everywhere: canvas,
        the full-screen view and case studies. */
     --radius-print: 0;
@@ -349,7 +353,7 @@
     --intro-ink-size: 2;
     /* The arrows' notes are small, so they take a little over half the role line's texture. More
        frayed edge than that and the letters stop reading. */
-    /* The intro printed into the paper's grain (on /test so far): how far its edge softens, and
+    /* The intro printed into the paper's grain: how far its edge softens, and
        how strong that soft edge is. */
     --intro-print-bleed: 0.04em;
     --intro-print-bleed-strength: 55%;
@@ -390,7 +394,7 @@
     --intro-width-tall: 24rem;
     --intro-measure-tall: 16.5;
 
-    /* The Résumé and LinkedIn slips under the intro (on /test so far). They're paper like the
+    /* The Résumé and LinkedIn slips under the intro. They're paper like the
        résumé, laid a little askew, and their text never shows smaller than the Close patches'. The
        sheet opens smaller on smaller screens, so sizes are divided by the opening scale. */
     --slip-size: max(1.125rem, calc(var(--switcher-size) / var(--opening-scale, 0.8)));
@@ -403,7 +407,7 @@
     --actions-gap: 2rem;
     --actions-spacing: 1.25rem;
 
-    /* The pen arrows either side of the name (on /test so far). Where they sit and how wide they
+    /* The pen arrows either side of the name. Where they sit and how wide they
        are is set per composition in home-layout.ts. The stroke is in the drawing's own units, 200
        across. */
     --pointer-stroke: 1.8;
@@ -627,8 +631,6 @@
     --name-size: 7.6rem;
     --role-size: 2.6rem;
     --intro-size: 1.435rem;
-    /* How far in from the name's side a caption longer than its print starts (WorkCard.astro). */
-    --work-caption-clear: 1rem;
   }
 
   /* Upright tablets and narrow windows open at about 0.7 with the tall intro column, which the

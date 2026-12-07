@@ -31,18 +31,35 @@ const { start, areas, layouts = HOME_LAYOUT, sizing } = Astro.props;
     var main = document.currentScript.parentElement;
     var w = main.clientWidth || innerWidth;
     var h = main.clientHeight || innerHeight;
+    // The height that's surely visible: the smallest of the fixed viewport, the visual viewport
+    // and 100svh. A bottom address bar can cover the foot of a fixed element without shrinking it,
+    // and things placed from the bottom edge would sit under the bar.
+    var seen = h;
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;height:100svh;width:0;visibility:hidden';
+    main.appendChild(probe);
+    var svh = probe.offsetHeight;
+    probe.remove();
+    [svh, window.visualViewport && visualViewport.height, innerHeight].forEach(function (v) {
+      if (v > 0 && v < seen) seen = v;
+    });
     var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
     var c = layouts[layouts.length - 1];
     for (var i = 0; i < layouts.length; i++) {
       if (w / h >= layouts[i].minAspect) { c = layouts[i]; break; }
     }
+    var index = layouts.indexOf(c);
     var fit = c.fit === 'width' ? w / (c.frame.w * rem) : Math.min(w / (c.frame.w * rem), h / (c.frame.h * rem));
     var scale = Math.min(bounds.max, Math.max(bounds.min, fit));
     var halfX = w / (2 * rem * scale);
     var halfY = h / (2 * rem * scale);
     var round = function (v) { return Math.round(v * 100) / 100; };
+    // How much of the screen's foot is hidden, in rem of sheet. Things placed up from the bottom
+    // edge rise by this much.
+    var hidden = (h - seen) / (rem * scale);
     var along = function (a, half) { return typeof a === 'number' ? a : a.side * (half - a.inset); };
     var set = function (name, v) { root.style.setProperty('--' + name, round(v)); };
+    var alongY = function (a) { return along(a, halfY) - (typeof a !== 'number' && a.side > 0 ? hidden : 0); };
     // The name block's height and the room the slips under it take, in rem. Until FitSheet
     // measures them (`measure`), a phone stacks from a guess.
     var text = { h: 32, below: 0 };
@@ -58,7 +75,7 @@ const { start, areas, layouts = HOME_LAYOUT, sizing } = Astro.props;
     var place = function (start) {
       var put = function (name, p) {
         set(name + '-x', start.x + along(p.x, halfX));
-        set(name + '-y', start.y + along(p.y, halfY));
+        set(name + '-y', start.y + alongY(p.y));
       };
       put('id-card', c.idCard);
       put('coffee-mug', c.coffeeMug);
@@ -72,8 +89,8 @@ const { start, areas, layouts = HOME_LAYOUT, sizing } = Astro.props;
       if (k) {
         nameY = Math.max(nameY, start.y - halfY + k.nameTop + text.h / 2);
         var under = nameY + text.h / 2 + text.below;
-        set('resume-y', Math.max(start.y + along(c.resume.y, halfY), under + k.resumeGap));
-        set('figma-badge-y', Math.max(start.y + along(c.figmaBadge.y, halfY), under + k.badgeGap));
+        set('resume-y', Math.max(start.y + alongY(c.resume.y), under + k.resumeGap));
+        set('figma-badge-y', Math.max(start.y + alongY(c.figmaBadge.y), under + k.badgeGap));
       }
       var shift = nameY - (start.y + c.nameY);
       set('name-y', nameY);
@@ -103,7 +120,7 @@ const { start, areas, layouts = HOME_LAYOUT, sizing } = Astro.props;
     root.style.setProperty('--view-width', w + 'px');
     root.style.setProperty('--view-height', h + 'px');
     root.dataset.opening = c.column;
-    root.dataset.composition = String(layouts.indexOf(c));
+    root.dataset.composition = String(index);
     root.dataset.screen = c.name;
   })();
 </script>
