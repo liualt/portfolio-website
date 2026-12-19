@@ -16,13 +16,12 @@
 import * as THREE from 'three';
 import { createDeskObject } from './desk-object';
 import { handleGeometry, random, turned } from './coffee-mug/geometry';
-import { blurredFill, sheetCursor, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, type SheetView } from './desk';
+import { addDeskLight, blurredFill, createStudios, NOT_OURS, sheetCursor, sheetReady, sunShadow, type SheetView } from './desk';
 import type { Impact } from '../canvas/physics';
 import { loadImage } from '../shared/images';
-import { readLength, readNumber, readValue } from '../shared/tokens';
-import { CANVAS_NO_PAN, SHEET_PRESS_ORDER } from '../../config/canvas';
+import { readLength, readNumber, readValue, rootRem } from '../shared/tokens';
+import { SHEET_PRESS_ORDER } from '../../config/canvas';
 import { STUDIO_SIZE } from '../../config/desk-objects';
-import { ID_CARD_LIGHT } from '../../config/id-card';
 import {
   MUG_ANTIALIAS_BELOW,
   MUG_DRIFT,
@@ -69,9 +68,6 @@ interface Options {
   latte: string;
 }
 
-/** Presses and hovers over these belong to them, even where the mug is underneath. */
-const NOT_OURS = `${CANVAS_NO_PAN}, [data-card], dialog`;
-
 const rad = THREE.MathUtils.degToRad;
 const clamp = THREE.MathUtils.clamp;
 
@@ -117,22 +113,8 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
   });
   const { renderer, wake } = obj;
   const scene = new THREE.Scene();
-  const makeStudios = () => {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = readValue('--id-card-studio');
-    const glaze = studioEnvironment(pmrem, room, MUG_STUDIO, STUDIO_SIZE['coffee-mug']);
-    const metal = studioEnvironment(pmrem, readValue('--id-card-studio-metal'), MUG_METAL_STUDIO, STUDIO_SIZE['coffee-mug']);
-    pmrem.dispose();
-    return { glaze, metal };
-  };
-  let studios = makeStudios();
-  scene.environment = studios.glaze.texture;
   const camera = new THREE.PerspectiveCamera(MUG_FOV, 1, 1, 10);
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * ID_CARD_LIGHT.ambient));
-  const sun = new THREE.DirectionalLight(0xffffff, Math.PI * ID_CARD_LIGHT.sun);
-  const light = sunDirection();
-  sun.position.set(light.x, light.y, light.z);
-  scene.add(sun);
+  const light = addDeskLight(scene);
 
   // The side, as one run of points: up the outside, over the lip, and down the inside to just under
   // the coffee. It's split where the materials change, so each part is its own turned mesh.
@@ -167,8 +149,20 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
     color: new THREE.Color(readValue('--mug-gold')),
     metalness: 1,
     roughness: MUG_GOLD_ROUGHNESS,
-    envMap: studios.metal.texture,
   });
+  // The glaze reflects the card's dark room, and the gold band a brighter one of its own.
+  const restoreStudios = createStudios(
+    renderer,
+    {
+      glaze: { background: readValue('--id-card-studio'), panels: MUG_STUDIO, size: STUDIO_SIZE['coffee-mug'] },
+      metal: { background: readValue('--id-card-studio-metal'), panels: MUG_METAL_STUDIO, size: STUDIO_SIZE['coffee-mug'] },
+    },
+    (maps) => {
+      scene.environment = maps.glaze;
+      goldMaterial.envMap = maps.metal;
+      goldMaterial.needsUpdate = true;
+    },
+  );
   const amberMaterial = new THREE.MeshStandardMaterial({
     color: new THREE.Color(readValue('--mug-inner-glaze')),
     roughness: MUG_GLAZE_ROUGHNESS,
@@ -469,7 +463,7 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
   let k = 1;
   const measure = () => (k = readLength('--mug-diameter') / D || 1);
   measure();
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rem = rootRem();
   const at = { x: options.place.x * rem, y: -options.place.y * rem };
   for (const o of [mug, coffee, paper]) o.position.set(at.x, at.y, o.position.z);
 
@@ -708,16 +702,6 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
     measure();
     if (k !== was) obj.remake();
   }).observe(document.documentElement);
-
-  // A lost graphics context comes back with the studio reflections blank, so they're drawn again.
-  const restoreStudios = () => {
-    studios.glaze.dispose();
-    studios.metal.dispose();
-    studios = makeStudios();
-    scene.environment = studios.glaze.texture;
-    goldMaterial.envMap = studios.metal.texture;
-    goldMaterial.needsUpdate = true;
-  };
 
   frameView();
   await renderer.compileAsync(scene, camera);

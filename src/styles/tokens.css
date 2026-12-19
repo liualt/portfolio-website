@@ -556,8 +556,8 @@
     /* How much of the page at its top and its bottom stands off the paper enough to cast the
        longer shadow of the lifted edges. */
     --resume-lifted-edge: 30%;
-    /* The halves are shaded from the sun with the same light as the 3D objects (ID_CARD_LIGHT in
-       src/config/id-card.ts): this much fills from all round, and the sun adds this much more on a
+    /* The halves are shaded from the sun with the same light as the 3D objects (DESK_LIGHT in
+       src/config/desk-objects.ts): this much fills from all round, and the sun adds this much more on a
        face turned straight at it. Flat paper comes out at its own colour. */
     --resume-light-ambient: 0.6;
     --resume-light-sun: 0.46;

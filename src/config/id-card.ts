@@ -44,14 +44,6 @@ export const ID_CARD_MAX_BUFFER_PIXELS = 6_000_000;
 export const ID_CARD_ANTIALIAS_BELOW = 2;
 
 /**
- * How much of the direct light comes from all round and how much from the sun, as shares of π.
- * Together they add up to π on a surface facing up, which in three.js shows a colour exactly as
- * given. The music player and the mug share this light, which comes from the one sun, --sun-x
- * and --sun-y in tokens.css.
- */
-export const ID_CARD_LIGHT = { ambient: 0.6, sun: 0.46 };
-
-/**
  * The canvas is a box round the card and strap. It's sized up to whole blocks of this many sheet
  * px, with this share to spare, so a strap moving about inside it rarely needs a new buffer.
  */

@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { roundedRect, studioEnvironment, type Panel } from '../desk';
+import { roundedRect, type Panel, type Studio } from '../desk';
 import { readValue } from '../../shared/tokens';
 import { STUDIO_SIZE } from '../../../config/desk-objects';
 
@@ -16,7 +16,7 @@ const rad = THREE.MathUtils.degToRad;
  * above and a lighter grey room round it, which is how nickel reads in a photo of a desk: bright,
  * with dark edges where it turns away.
  */
-export function cardStudio(pmrem: THREE.PMREMGenerator, forMetal = false) {
+export function cardStudio(forMetal = false): Studio {
   const panels: Panel[] = [
     // A tall window up and to the left, where the paper's light comes from. It sits just past what
     // a flat card reflects, so a lean slides its soft edge onto the card.
@@ -29,7 +29,7 @@ export function cardStudio(pmrem: THREE.PMREMGenerator, forMetal = false) {
     { angle: 80, bearing: 180, w: 120, h: 50, power: 0.15 },
   ];
   if (forMetal) panels.unshift({ angle: 4, bearing: -40, w: 40, h: 40, power: 2.6 });
-  return studioEnvironment(pmrem, readValue(forMetal ? '--id-card-studio-metal' : '--id-card-studio'), panels, STUDIO_SIZE['id-card']);
+  return { background: readValue(forMetal ? '--id-card-studio-metal' : '--id-card-studio'), panels, size: STUDIO_SIZE['id-card'] };
 }
 
 /** The card's sizes the clip is built from, in world units. */

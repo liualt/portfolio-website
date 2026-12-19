@@ -69,6 +69,14 @@ export const DESK_OBJECT_ADAPTIVE = {
 };
 
 /**
+ * How much of the direct light comes from all round and how much from the sun, as shares of π.
+ * Together they add up to π on a surface facing up, which in three.js shows a colour exactly as
+ * given, so a print matches its Figma export. Every object shares this light, which comes from the
+ * one sun, --sun-x and --sun-y in tokens.css.
+ */
+export const DESK_LIGHT = { ambient: 0.6, sun: 0.46 };
+
+/**
  * The pre-drawn shadows' resolution: `perDeviation` texture pixels per standard deviation of the
  * softest layer's blur, between `min` and `max` pixels per CSS px. A crisp contact shadow gets
  * about one per CSS px and a soft lifted one half that, where they were all drawn at two.

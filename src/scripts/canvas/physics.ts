@@ -6,7 +6,7 @@
 
 import { COFFEE_MUG_PLACE } from '../../config/canvas-layout';
 import { MUG_FOOTPRINT, MUG_HANDLE, MUG_HANDLE_BEARING, MUG_IMPACT } from '../../config/coffee-mug';
-import { readLength, readNumber } from '../shared/tokens';
+import { readLength, readNumber, rootRem } from '../shared/tokens';
 
 // The mug's place depends on the screen (HOME_LAYOUT). The page says where before anything collides with it.
 let mugPlace = COFFEE_MUG_PLACE;
@@ -44,7 +44,7 @@ export interface Push {
  * stops against the mug stops at the rim you can see.
  */
 export function mugFootprint(): Circle[] {
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rem = rootRem();
   const D = readLength('--mug-diameter') / rem || 9.5;
   const H = readLength('--mug-height') / rem || 7.2;
   const liftScale = readNumber('--card-lift-scale') || 1;

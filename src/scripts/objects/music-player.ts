@@ -24,13 +24,12 @@ import { conform, extrudedBody, pillow } from './music-player/geometry';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
 import { bounceOffMug, glide, keepInside, mugCircles, sheetArea } from './glide';
-import { onSheetResize, roundedOutline, shadowReach, shadowTexture, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, TurningShadow, type SheetView } from './desk';
-import { readLength, readNumber, readValue } from '../shared/tokens';
+import { addDeskLight, createStudios, onSheetResize, roundedOutline, shadowReach, shadowTexture, sheetReady, sunShadow, TurningShadow, type SheetView } from './desk';
+import { readLength, readNumber, readValue, rootRem } from '../shared/tokens';
 import { unlockAudio, slotClick } from '../sound/audio';
 import { Deck, prepare } from '../sound/player';
 import type { Track } from '../../data/music';
 import { SHEET_PRESS_ORDER } from '../../config/canvas';
-import { ID_CARD_LIGHT } from '../../config/id-card';
 import { STUDIO_SIZE } from '../../config/desk-objects';
 import {
   DISC_APPROACH_MS,
@@ -164,33 +163,31 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
   });
   const { renderer, wake } = obj;
   const scene = new THREE.Scene();
-  // Two reflection maps: a dark room for the plastic, glass and vinyl, and a lit one for the metal,
-  // which shows only what it reflects.
-  const makeStudios = () => {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const dark = studioEnvironment(pmrem, readValue('--id-card-studio'), PLAYER_DARK_STUDIO, STUDIO_SIZE['music-player']);
-    const lit = studioEnvironment(pmrem, readValue('--player-studio'), PLAYER_STUDIO, STUDIO_SIZE['music-player']);
-    pmrem.dispose();
-    return { dark, lit };
-  };
-  let studios = makeStudios();
-  scene.environment = studios.dark.texture;
   const camera = new THREE.PerspectiveCamera(PLAYER_FOV, 1, 1, 10);
   // Light adds up to π on a surface facing up, which in three.js shows a colour exactly as given,
   // from the same sun as the ID card. Metal ignores it and shows only the studio.
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * ID_CARD_LIGHT.ambient));
-  const sun = new THREE.DirectionalLight(0xffffff, Math.PI * ID_CARD_LIGHT.sun);
-  const light = sunDirection();
-  sun.position.set(light.x, light.y, light.z);
-  scene.add(sun);
+  addDeskLight(scene);
 
   // Materials
   const metal = new THREE.MeshStandardMaterial({
     color: new THREE.Color(readValue('--player-metal')),
     metalness: 1,
     roughness: PLAYER_ROUGHNESS,
-    envMap: studios.lit.texture,
   });
+  // Two reflection maps: a dark room for the plastic, glass and vinyl, and a lit one for the metal,
+  // which shows only what it reflects.
+  const restoreStudios = createStudios(
+    renderer,
+    {
+      dark: { background: readValue('--id-card-studio'), panels: PLAYER_DARK_STUDIO, size: STUDIO_SIZE['music-player'] },
+      lit: { background: readValue('--player-studio'), panels: PLAYER_STUDIO, size: STUDIO_SIZE['music-player'] },
+    },
+    (maps) => {
+      scene.environment = maps.dark;
+      metal.envMap = maps.lit;
+      metal.needsUpdate = true;
+    },
+  );
   const plastic = new THREE.MeshStandardMaterial({ color: new THREE.Color(readValue('--player-plastic')), roughness: PLAYER_PLASTIC_ROUGHNESS });
   const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(readValue('--disc-vinyl')), roughness: PLAYER_DARK_ROUGHNESS });
 
@@ -319,7 +316,7 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
     },
   });
 
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rem = rootRem();
   const player = { x: options.place.x * rem, y: -options.place.y * rem, angle: rad(PLAYER_ANGLE) };
   playerRoot.position.set(player.x, player.y, 0);
   playerRoot.rotation.z = player.angle;
@@ -959,16 +956,6 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
     placeControls();
     wake();
   });
-
-  // A lost graphics context comes back with the studio reflection blank, so it's drawn again.
-  const restoreStudios = () => {
-    studios.dark.dispose();
-    studios.lit.dispose();
-    studios = makeStudios();
-    scene.environment = studios.dark.texture;
-    metal.envMap = studios.lit.texture;
-    metal.needsUpdate = true;
-  };
 
   discs.forEach((d) => {
     fitDisc(d);

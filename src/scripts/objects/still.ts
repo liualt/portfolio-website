@@ -7,6 +7,8 @@
 // Chrome and saves what they return. Only call this behind import.meta.env.DEV, so none of it
 // reaches the built site.
 
+import { rootRem } from '../shared/tokens';
+
 export interface StillShot {
   /** The canvas as a PNG data URL, drawn at the requested density. */
   png: string;
@@ -40,7 +42,7 @@ export function registerStill(name: string, { canvas, sheet, scale, place, shoot
     const c = canvas.getBoundingClientRect();
     const s = sheet.getBoundingClientRect();
     restore();
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const rem = rootRem();
     const k = scale() * rem;
     const round = (v: number) => Math.round(v * 1e4) / 1e4;
     return {

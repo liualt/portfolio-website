@@ -22,9 +22,9 @@ import { createStrap } from './id-card/strap';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
 import { bounceOffEdges, capSpeed, mugCircles, sheetArea, within } from './glide';
-import { onSheetResize, roundedOutline, roundedRect, shadowMesh, sheetReady, sun as sunDirection, sunShadow, TurningShadow, wrap, type SheetView } from './desk';
+import { addDeskLight, createStudios, onSheetResize, roundedOutline, roundedRect, shadowMesh, sheetReady, sunShadow, TurningShadow, wrap, type SheetView } from './desk';
 import { loadImage } from '../shared/images';
-import { readLength, readNumber, readValue, type Shadow } from '../shared/tokens';
+import { readLength, readNumber, readValue, rootRem, type Shadow } from '../shared/tokens';
 import { impact, mugSolid, pushBoxOffCircle, pushCircleOffCircle } from '../canvas/physics';
 import { SHEET_PRESS_ORDER } from '../../config/canvas';
 import {
@@ -57,7 +57,6 @@ import {
   ID_CARD_SLOT,
   ID_CARD_SPIN_FRICTION,
   ID_CARD_STEPS_PER_SECOND,
-  ID_CARD_LIGHT,
   ID_CARD_THROW_SPIN,
   ID_CARD_VIEW_BLOCK,
   ID_CARD_VIEW_SPARE,
@@ -144,22 +143,12 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   const scene = new THREE.Scene();
-  // One generator for both reflection maps, released once the second is made.
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  let studio = cardStudio(pmrem);
-  scene.environment = studio.texture;
   const camera = new THREE.PerspectiveCamera(ID_CARD_FOV, 1, 1, 10);
-
-  // Direct light. In three.js a light of strength π lights a surface facing it to exactly its own
-  // colour, so these two add up to about π on the flat card: the print shows the colours it was
-  // designed in. The sun comes from above and a little left, the direction the lifted prints'
-  // shadow implies. It's a direction, so it never needs to follow the card. Nothing casts a live
-  // shadow: every shadow here is drawn once into a texture, which costs no extra pass per frame.
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * ID_CARD_LIGHT.ambient));
-  const sun = new THREE.DirectionalLight(0xffffff, Math.PI * ID_CARD_LIGHT.sun);
-  const light = sunDirection();
-  sun.position.set(light.x, light.y, light.z);
-  scene.add(sun);
+  // Direct light adds up to π on the flat card, so the print shows the colours it was designed in.
+  // The sun comes from above and a little left, the direction the lifted prints' shadow implies.
+  // Nothing casts a live shadow: every shadow here is drawn once into a texture, which costs no
+  // extra pass per frame.
+  addDeskLight(scene);
 
   // The canvas is a box on the sheet round the card and strap, so panning moves it with the paper
   // as a finished picture and draws nothing. A resting card and loop needs a box far smaller than
@@ -248,9 +237,12 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
     metalness: 1,
     roughness: 0.25,
   });
-  let metalStudio = cardStudio(pmrem, true);
-  metal.envMap = metalStudio.texture;
-  pmrem.dispose();
+  // The card reflects a dark room, and the clip its own brighter one.
+  const restoreStudios = createStudios(renderer, { card: cardStudio(), metal: cardStudio(true) }, (maps) => {
+    scene.environment = maps.card;
+    metal.envMap = maps.metal;
+    metal.needsUpdate = true;
+  });
   const { clip, ringR, ringTube, crimpW, crimpH, crimpDepth, crimpY } = buildClip(metal, { slotW, slotY, slotH, cardW, ribbonW, thick });
 
   // Group order: position and turn on the paper, then the lean, then the card itself. The lean
@@ -286,7 +278,7 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
   cardLean.add(clipShadow);
 
   // Where the card sits. x, y and angle are on the paper, lift is height above it.
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rem = rootRem();
   // vx and vy are its speed in px a second, spin its turn in radians a second.
   const card = { x: options.place.x * rem, y: -options.place.y * rem, angle: rad(options.angle ?? -6), vx: 0, vy: 0, spin: 0 };
   const lift = new Spring(0);
@@ -947,19 +939,6 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
     box.frame(true, true);
     wake();
   });
-
-  // A lost graphics context comes back with the two reflection maps blank, so they're drawn again.
-  const restoreStudios = () => {
-    studio.dispose();
-    metalStudio.dispose();
-    const generator = new THREE.PMREMGenerator(renderer);
-    studio = cardStudio(generator);
-    metalStudio = cardStudio(generator, true);
-    generator.dispose();
-    scene.environment = studio.texture;
-    metal.envMap = metalStudio.texture;
-    metal.needsUpdate = true;
-  };
 
   // Let the strap settle on the paper before it's first drawn, so it doesn't move on its own
   // when the page opens.

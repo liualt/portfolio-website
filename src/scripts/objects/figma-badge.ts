@@ -25,13 +25,12 @@ import { Spring } from '../canvas/spring';
 import { mugSolid, pushBoxOffCircle } from '../canvas/physics';
 import { createDeskObject } from './desk-object';
 import { dome, drawLoop, inside, logoShapes, outline, readLogo } from './figma-badge/shape';
-import { onSheetResize, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, TurningShadow, type SheetView } from './desk';
+import { addDeskLight, createStudios, onSheetResize, sheetReady, sunShadow, TurningShadow, type SheetView } from './desk';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
 import { bounceOffMug, glide, keepInside, mugCircles, sheetArea } from './glide';
-import { readLength, readNumber, readValue, type Shadow } from '../shared/tokens';
+import { readLength, readNumber, readValue, rootRem, type Shadow } from '../shared/tokens';
 import { SHEET_PRESS_ORDER } from '../../config/canvas';
-import { ID_CARD_LIGHT } from '../../config/id-card';
 import { STUDIO_SIZE } from '../../config/desk-objects';
 import {
   BADGE_ANGLE,
@@ -120,22 +119,13 @@ export async function mountFigmaBadge(canvas: HTMLCanvasElement, options: FigmaB
   });
   const { renderer, wake } = obj;
   const scene = new THREE.Scene();
-  const makeStudio = () => {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const target = studioEnvironment(pmrem, readValue('--badge-studio'), BADGE_STUDIO, STUDIO_SIZE['figma-badge']);
-    pmrem.dispose();
-    return target;
-  };
-  let studio = makeStudio();
-  scene.environment = studio.texture;
+  const restoreStudio = createStudios(renderer, { badge: { background: readValue('--badge-studio'), panels: BADGE_STUDIO, size: STUDIO_SIZE['figma-badge'] } }, (maps) => {
+    scene.environment = maps.badge;
+  });
   const camera = new THREE.PerspectiveCamera(BADGE_FOV, 1, 1, 10);
   // The same light as the other objects: it adds up to π on a face looking up, which shows the
   // printed colours exactly as the logo file has them.
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * ID_CARD_LIGHT.ambient));
-  const sunLight = new THREE.DirectionalLight(0xffffff, Math.PI * ID_CARD_LIGHT.sun);
-  const light = sunDirection();
-  sunLight.position.set(light.x, light.y, light.z);
-  scene.add(sunLight);
+  const light = addDeskLight(scene);
 
   // The body, from the logo file's own curves. Each shape is a pool: a flat metal floor sunk below
   // the top, with a wall standing round it. Where two shapes meet, each wall reaches half a line
@@ -400,7 +390,7 @@ export async function mountFigmaBadge(canvas: HTMLCanvasElement, options: FigmaB
   const contact = shadowLayer(sunShadow(raise + tipLift + T / 2));
   const lifted = shadowLayer(sunShadow(liftHeight));
 
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rem = rootRem();
   const angle = rad(BADGE_ANGLE);
   const b = { x: options.place.x * rem, y: -options.place.y * rem, vx: 0, vy: 0 };
   const lift = new Spring(0);
@@ -571,13 +561,6 @@ export async function mountFigmaBadge(canvas: HTMLCanvasElement, options: FigmaB
     box.frame(true, true);
     wake();
   });
-
-  // A lost graphics context comes back with the studio reflection blank, so it's drawn again.
-  const restoreStudio = () => {
-    studio.dispose();
-    studio = makeStudio();
-    scene.environment = studio.texture;
-  };
 
   keepInside(b, area());
   pushOffMug();

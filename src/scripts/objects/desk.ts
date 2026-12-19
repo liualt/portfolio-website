@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { readLength, readNumber, readValue, type Shadow } from '../shared/tokens';
-import { SHADOW_RASTER } from '../../config/desk-objects';
+import { DESK_LIGHT, SHADOW_RASTER } from '../../config/desk-objects';
+import { CANVAS_NO_PAN } from '../../config/canvas';
 
 const rad = THREE.MathUtils.degToRad;
 
@@ -34,6 +35,23 @@ export function blurredFill(ctx: CanvasRenderingContext2D, color: string, deviat
 export function sun() {
   return { x: readNumber('--sun-x'), y: readNumber('--sun-y'), z: 1 };
 }
+
+/**
+ * Light a scene the way every object on the desk is lit: a little from all round and the rest
+ * from the one sun, adding up to π (DESK_LIGHT). The sun is a direction, so it never needs to
+ * follow the object. Returns the sun's direction for anything shaded by hand.
+ */
+export function addDeskLight(scene: THREE.Scene) {
+  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * DESK_LIGHT.ambient));
+  const light = sun();
+  const directional = new THREE.DirectionalLight(0xffffff, Math.PI * DESK_LIGHT.sun);
+  directional.position.set(light.x, light.y, light.z);
+  scene.add(directional);
+  return light;
+}
+
+/** Presses and hovers on these belong to them, even where an object lies underneath. */
+export const NOT_OURS = `${CANVAS_NO_PAN}, [data-card], dialog`;
 
 /**
  * The one shadow on the sheet, read from the tokens once: shadowRule()(height) is what something
@@ -221,6 +239,22 @@ export interface Panel {
 }
 
 /**
+ * One soft box's picture, drawn once for every room: bright in the middle and feathered out to
+ * the dark room, so a reflection crossing a surface fades in and out instead of cutting across it.
+ */
+let glow: HTMLCanvasElement | null = null;
+function softBox() {
+  if (glow) return glow;
+  glow = document.createElement('canvas');
+  glow.width = glow.height = 128;
+  const ctx = glow.getContext('2d')!;
+  ctx.fillStyle = 'black';
+  ctx.fillRect(0, 0, 128, 128);
+  blurredFill(ctx, 'white', 22, 1, () => ctx.roundRect(40, 40, 48, 48, 18));
+  return glow;
+}
+
+/**
  * What glossy plastic and metal reflect. Real product shots are lit with a few soft boxes in a
  * dark room, so a glossy surface only shines where a box is reflected and keeps its true colour
  * everywhere else. Built in code, so there's no image to download. `background` is the room's
@@ -231,17 +265,7 @@ export function studioEnvironment(pmrem: THREE.PMREMGenerator, background: strin
   room.background = new THREE.Color(background);
   const plane = new THREE.PlaneGeometry(1, 1);
   const materials: THREE.Material[] = [];
-  // Soft boxes, not hard-edged sheets: bright in the middle and feathered out to the dark room,
-  // so a reflection crossing a surface fades in and out instead of cutting across it.
-  const glow = document.createElement('canvas');
-  glow.width = glow.height = 128;
-  {
-    const ctx = glow.getContext('2d')!;
-    ctx.fillStyle = 'black';
-    ctx.fillRect(0, 0, 128, 128);
-    blurredFill(ctx, 'white', 22, 1, () => ctx.roundRect(40, 40, 48, 48, 18));
-  }
-  const glowMap = new THREE.CanvasTexture(glow);
+  const glowMap = new THREE.CanvasTexture(softBox());
   for (const { angle, bearing, w, h, power, spin = 0 } of panels) {
     const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), map: glowMap, side: THREE.DoubleSide });
     materials.push(material);
@@ -260,6 +284,36 @@ export function studioEnvironment(pmrem: THREE.PMREMGenerator, background: strin
   glowMap.dispose();
   materials.forEach((m) => m.dispose());
   return target;
+}
+
+/** A studio room, as studioEnvironment draws it: its colour, its soft boxes and px per cube face. */
+export interface Studio {
+  background: string;
+  panels: Panel[];
+  size: number;
+}
+
+/**
+ * Draw an object's studio reflections with one generator and hand them to `apply`, which puts
+ * them on the scene and the materials. Returns a function that draws them again: a lost graphics
+ * context comes back with them blank, since they were drawn on the GPU.
+ */
+export function createStudios<K extends string>(
+  renderer: THREE.WebGLRenderer,
+  rooms: Record<K, Studio>,
+  apply: (maps: Record<K, THREE.Texture>) => void,
+) {
+  let targets: THREE.WebGLRenderTarget[] = [];
+  const draw = () => {
+    targets.forEach((t) => t.dispose());
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const names = Object.keys(rooms) as K[];
+    targets = names.map((name) => studioEnvironment(pmrem, rooms[name].background, rooms[name].panels, rooms[name].size));
+    pmrem.dispose();
+    apply(Object.fromEntries(names.map((name, i) => [name, targets[i].texture])) as Record<K, THREE.Texture>);
+  };
+  draw();
+  return draw;
 }
 
 /**
