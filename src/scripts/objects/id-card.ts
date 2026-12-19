@@ -348,7 +348,7 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
   // loose loop beside the card (id-card/lanyard.ts).
   const endTop = crimpY + crimpH / 2;
   const lanyard = createLanyard({ toWorld, cardH, ribbonW, endTop, sheet: box, mug });
-  const { n, shownX, shownY } = lanyard;
+  const { n, totalLength, shownX, shownY } = lanyard;
   // Room the canvas leaves round the card's middle: its turned corners and clip at the lifted size,
   // plus the further of its two shadows. And round each point of strap: its width.
   cardRoom = (Math.hypot(cardW, fitH) / 2 + Math.max(contactShadow.reach, liftedShadow.reach)) * Math.max(liftScale, 1);
@@ -387,7 +387,7 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
     lanyard.blend(t, shown);
   };
 
-  const strap = createStrap(scene, { n, ribbonW, strapImage, texture: imageTexture });
+  const strap = createStrap(scene, { n, totalLength, ribbonW, strapImage, texture: imageTexture });
   const { samples, perSegment, sampleX, sampleY } = strap;
 
   // Interaction state

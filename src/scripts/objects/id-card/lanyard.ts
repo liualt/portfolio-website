@@ -1,19 +1,20 @@
 // The lanyard's physics: a row of points along the strap's middle, both ends sewn into the card's
-// crimp. Each step the points carry on with a little of their last move, then passes pull the
-// strap back into shape: tape that doesn't stretch, bends only so far at each joint, and goes
-// slack instead of pushing. The card and the strap pull on each other, so id-card.ts runs a step
-// in parts (coast, relax, finish) and moves the card in between. The ribbon mesh is in strap.ts.
+// crimp. Each step the points carry on with a little of their last move, then alternating passes
+// hold every segment to its fixed length and open bends sharper than the tape can make. The card
+// and the strap pull on each other, so id-card.ts runs a step in parts (coast, relax, finish) and
+// moves the card in between. The ribbon mesh is in strap.ts.
 
 import * as THREE from 'three';
 import { within } from '../glide';
 import { mugSolid, pushCircleOffCircle, type Circle } from '../../canvas/physics';
 import {
+  LANYARD_BEND_STRENGTH,
+  LANYARD_FINISH_ITERATIONS,
   LANYARD_GRIP,
   LANYARD_ITERATIONS,
   LANYARD_LENGTH,
   LANYARD_MAX_TURN,
   LANYARD_POINTS,
-  LANYARD_SLACK,
   LANYARD_SPREAD,
   LANYARD_SPREAD_STRENGTH,
   LANYARD_SPRING_BACK,
@@ -70,7 +71,9 @@ export function createLanyard({ toWorld, cardH, ribbonW, endTop, sheet, mug }: L
   const endOffset = ribbonW * 0.06;
   const totalLength = cardH * LANYARD_LENGTH;
   const segment = totalLength / (n - 1);
-  const maxBend = Math.sin(THREE.MathUtils.degToRad(LANYARD_MAX_TURN) / 2);
+  // Minimum distance across two segments for a turn no sharper than LANYARD_MAX_TURN. Pushing the
+  // two outer points apart opens a tight bend without shrinking the segments in between.
+  const minChord = 2 * segment * Math.cos(THREE.MathUtils.degToRad(LANYARD_MAX_TURN) / 2);
   const spreadMin = ribbonW * LANYARD_SPREAD;
 
   {
@@ -174,37 +177,6 @@ export function createLanyard({ toWorld, cardH, ribbonW, endTop, sheet, mug }: L
     py[b] -= dy * f * wb;
   };
 
-  /**
-   * Straighten the strap at point i + 1 if it turns sharper than it can. The middle point moves
-   * towards the line between its neighbours and they move a little the other way, which keeps the
-   * strap where it was overall.
-   */
-  const unbend = (i: number) => {
-    const a = i;
-    const m = i + 1;
-    const b = i + 2;
-    const cx = (px[a] + px[b]) / 2;
-    const cy = (py[a] + py[b]) / 2;
-    const hx = px[m] - cx;
-    const hy = py[m] - cy;
-    const h = Math.hypot(hx, hy);
-    const side = (Math.hypot(px[m] - px[a], py[m] - py[a]) + Math.hypot(px[b] - px[m], py[b] - py[m])) / 2;
-    const most = side * maxBend;
-    if (h <= most) return;
-    const wa = weights[a];
-    const wm = weights[m];
-    const wb = weights[b];
-    const total = wa + wm * 2 + wb;
-    if (!total) return;
-    const f = (1 - most / h) / total;
-    px[m] -= hx * f * wm * 2;
-    py[m] -= hy * f * wm * 2;
-    px[a] += hx * f * wa;
-    py[a] += hy * f * wa;
-    px[b] += hx * f * wb;
-    py[b] += hy * f * wb;
-  };
-
   /** Move point i a little towards the line between its neighbours. */
   const springBack = (i: number) => {
     if (!weights[i]) return;
@@ -222,8 +194,51 @@ export function createLanyard({ toWorld, cardH, ribbonW, endTop, sheet, mug }: L
     py[i] = py[j] + (dy / d) * segment;
   };
 
+  /**
+   * Run alternating forward and backward passes over the strap's constraints. Alternating keeps
+   * both strands symmetric and converges far quicker than sweeping one way. When `endsYield` is
+   * set (a held strap dragging the card), the sewn ends yield only to tension, never to
+   * compression or bending, so pushing a slack strap towards the card bows the loop rather than
+   * shoving the card away.
+   */
+  const solve = (iterations: number, held: number, pulled: boolean, endsYield: boolean) => {
+    for (let it = 0; it < iterations; it++) {
+      const forward = (it & 1) === 0;
+      setWeights(held, 0);
+      if (pulled && it === 0) for (let i = 2; i < n - 2; i++) springBack(i);
+      if (spreadMin > 0 && it < 4) for (let i = 3; i < n / 2 - 1; i++) pull(i, n - 1 - i, spreadMin, true, false, LANYARD_SPREAD_STRENGTH);
+      // Bending runs before the segment length pass so every pass ends with the tape at its true length.
+      if (forward) {
+        for (let i = 0; i < n - 2; i++) pull(i, i + 2, minChord, true, false, LANYARD_BEND_STRENGTH);
+      } else {
+        for (let i = n - 3; i >= 0; i--) pull(i, i + 2, minChord, true, false, LANYARD_BEND_STRENGTH);
+      }
+      if (endsYield) {
+        if (forward) {
+          for (let i = 0; i < n - 1; i++) pull(i, i + 1, segment, true, false);
+        } else {
+          for (let i = n - 2; i >= 0; i--) pull(i, i + 1, segment, true, false);
+        }
+        setWeights(held, 0.5);
+        if (forward) {
+          for (let i = 0; i < n - 1; i++) pull(i, i + 1, segment, false, true);
+        } else {
+          for (let i = n - 2; i >= 0; i--) pull(i, i + 1, segment, false, true);
+        }
+      } else if (forward) {
+        for (let i = 0; i < n - 1; i++) pull(i, i + 1, segment, true, true);
+      } else {
+        for (let i = n - 2; i >= 0; i--) pull(i, i + 1, segment, true, true);
+      }
+      for (let i = 2; i < n - 2; i++) keepOnSheet(i);
+      if (mugSolid()) for (let i = 2; i < n - 2; i++) keepOffMug(i);
+    }
+  };
+
   return {
     n,
+    /** The tape's fixed physical length, in world units, used to keep its print anchored to it. */
+    totalLength,
     /** Where the strap is drawn, set by blend. */
     shownX,
     shownY,
@@ -278,48 +293,34 @@ export function createLanyard({ toWorld, cardH, ribbonW, endTop, sheet, mug }: L
      * follow before finish.
      */
     relax: (held: number, pulled: boolean) => {
-      setWeights(held, held > 0 ? 0.5 : 0);
       pinEnds();
       const e0x = (px[0] + px[n - 1]) / 2;
       const e0y = (py[0] + py[n - 1]) / 2;
-      for (let it = 0; it < LANYARD_ITERATIONS; it++) {
-        // Tape doesn't stretch, resists bending, and the strands don't fold onto each other.
-        for (let i = 0; i < n - 1; i++) {
-          pull(i, i + 1, segment, false, true);
-          pull(i, i + 1, segment * LANYARD_SLACK, true, false);
-        }
-        for (let i = 0; i < n - 2; i++) unbend(i);
-        // Only while it's being pulled. Left alone, the friction of the paper holds a loop where it lies.
-        if (pulled && it === 0) for (let i = 2; i < n - 2; i++) springBack(i);
-        if (spreadMin > 0) for (let i = 3; i < n / 2 - 1; i++) pull(i, n - 1 - i, spreadMin, true, false, LANYARD_SPREAD_STRENGTH);
-        for (let i = 2; i < n - 2; i++) keepOnSheet(i);
-        if (mugSolid()) for (let i = 2; i < n - 2; i++) keepOffMug(i);
-      }
+      solve(LANYARD_ITERATIONS, held, pulled, held > 0);
       return { x: (px[0] + px[n - 1]) / 2 - e0x, y: (py[0] + py[n - 1]) / 2 - e0y };
     },
     /**
-     * The end of a step, once the card has moved: re-sew the ends to it and take up any stretch.
-     * Returns how far the strap moved this step.
+     * The end of a step, once the card has moved: re-sew the ends to it and lock every segment to
+     * its fixed length. Returns how far the strap moved this step.
      */
     finish: (held: number) => {
       pinEnds();
-      // A few passes can't always undo a fast pull, so finally each point is drawn in to at most a
-      // segment from its neighbour, from each end towards the held point or the middle. Tape doesn't stretch.
-      setWeights(held, 0);
-      for (let i = 0; i < n - 2; i++) unbend(i);
-      const meet = held > 0 ? held : n >> 1;
-      for (let i = 2; i < meet; i++) tether(i, i - 1);
-      for (let i = n - 3; i > meet; i--) tether(i, i + 1);
-      // The point where the two sweeps meet is drawn in from both sides. If that's the held point, the
-      // strap has reached as far as it goes, because the card is stuck at the sheet's edge or the hand
-      // moved faster than it could follow. The held point lags behind the hand rather than stretch it.
-      for (let pass = 0; pass < 2; pass++) {
-        tether(meet, meet - 1);
-        tether(meet, meet + 1);
-      }
-      // The sweep can pull a point back into the mug. Better a strap a touch stretched than one through it.
-      if (mugSolid()) for (let i = 2; i < n - 2; i++) keepOffMug(i);
+      solve(LANYARD_FINISH_ITERATIONS, held, false, false);
+      // If a held point has been pulled past what the strap can reach (such as a card stopped at
+      // the sheet's edge), draw it back in so the held point lags behind the hand rather than
+      // stretching the tape.
       if (held > 0) {
+        for (let i = 2; i < held; i++) tether(i, i - 1);
+        for (let i = n - 3; i > held; i--) tether(i, i + 1);
+        for (let pass = 0; pass < 2; pass++) {
+          tether(held, held - 1);
+          tether(held, held + 1);
+        }
+        setWeights(-1, 0);
+        for (let i = 0; i < n - 1; i++) pull(i, i + 1, segment, true, true);
+        for (let i = n - 2; i >= 0; i--) pull(i, i + 1, segment, true, true);
+        for (let i = 2; i < n - 2; i++) keepOnSheet(i);
+        if (mugSolid()) for (let i = 2; i < n - 2; i++) keepOffMug(i);
         ox[held] = px[held];
         oy[held] = py[held];
       }

@@ -12,13 +12,15 @@ const rad = THREE.MathUtils.degToRad;
 export interface StrapSpec {
   /** How many points the strap's physics has. */
   n: number;
+  /** The tape's fixed physical length, in world units, so the print stays anchored to it. */
+  totalLength: number;
   ribbonW: number;
   /** The strap's print, or null for a plain strap in --lanyard-color. */
   strapImage: HTMLImageElement | null;
   texture: (img: HTMLImageElement) => THREE.Texture;
 }
 
-export function createStrap(scene: THREE.Scene, { n, ribbonW, strapImage, texture }: StrapSpec) {
+export function createStrap(scene: THREE.Scene, { n, totalLength, ribbonW, strapImage, texture }: StrapSpec) {
   // The strap's print. Satin tape is smooth and glossy, so the print and the soft boxes it
   // reflects are all it needs.
   let printMap: THREE.Texture | null = null;
@@ -127,7 +129,6 @@ export function createStrap(scene: THREE.Scene, { n, ribbonW, strapImage, textur
       const z = 0.4 + (i / n) * 1.2 + (endZ - 0.4) * k * k;
       curvePoints[i].set(xs[i], ys[i], z);
     }
-    let along = 0;
     // How the tape tips onto its edge along its length, from how sharply it curves there.
     const edgeCurve = 1 / (ribbonW * LANYARD_EDGE_RADIUS);
     const edgeMost = rad(LANYARD_EDGE_TILT);
@@ -140,7 +141,6 @@ export function createStrap(scene: THREE.Scene, { n, ribbonW, strapImage, textur
       const len = Math.hypot(tangent.x, tangent.y) || 1;
       const tx = tangent.x / len;
       const ty = tangent.y / len;
-      if (s > 0) along += Math.hypot(p.x - sampleX[s - 1], p.y - sampleY[s - 1]);
       // Curvature: how far the heading turned since the last sample, per px along.
       const heading = Math.atan2(ty, tx);
       const ds = s > 0 ? Math.hypot(p.x - sampleX[s - 1], p.y - sampleY[s - 1]) : 0;
@@ -156,7 +156,9 @@ export function createStrap(scene: THREE.Scene, { n, ribbonW, strapImage, textur
       // Across the strap, flat on the paper, then tipped up by the roll.
       const ax = -ty;
       const ay = tx;
-      const u = along / (ribbonW * tileRatio);
+      // Anchored to the tape's own fixed length rather than its live arc length, so logos never
+      // slide into or out of the crimp when a bend tightens.
+      const u = (t * totalLength) / (ribbonW * tileRatio);
       for (let c = 0; c < cols; c++) {
         const off = (columns[c] - 0.5) * ribbonW;
         const o = (s * cols + c) * 3;
