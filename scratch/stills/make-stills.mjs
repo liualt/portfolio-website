@@ -36,13 +36,20 @@ try {
   const ev = async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails)); return r.result?.result?.value; };
   await send('Page.enable');
   await send('Page.navigate', { url: `${BASE}${PAGE}` });
-  // Dev mode compiles on the first request, so give it time.
+  // The objects stay as their pictures until a mouse comes near one (desk-objects.ts), so the
+  // mouse visits each picture until every object is live. Dev mode compiles on the first request,
+  // so give it time.
+  const mouse = (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
   for (let i = 0; i < 120; i++) {
     await sleep(500);
     const have = await ev(`${JSON.stringify(names)}.every((n) => n in (window.deskStills || {}))`).catch(() => false);
     if (have) break;
+    const spots = await ev(`[...document.querySelectorAll('[data-still]')].map((s) => { const r = s.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })`).catch(() => []);
+    for (const [x, y] of spots ?? []) await mouse(x, y);
   }
-  // Let the opening finish and the strap fall asleep.
+  // Take the mouse off the objects so none leans towards it, then let the opening finish and the
+  // strap fall asleep.
+  await mouse(2, 2);
   await sleep(5000);
   const boxes = existsSync(jsonPath) ? JSON.parse(readFileSync(jsonPath, 'utf8')) : {};
   mkdirSync(outDir, { recursive: true });
