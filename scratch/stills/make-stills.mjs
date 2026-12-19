@@ -53,9 +53,15 @@ try {
   await sleep(5000);
   const boxes = existsSync(jsonPath) ? JSON.parse(readFileSync(jsonPath, 'utf8')) : {};
   mkdirSync(outDir, { recursive: true });
+  // Every picture is taken before any is saved: saving one into src/ makes the dev server reload
+  // the page, which takes the other objects' hooks with it.
+  const shots = [];
   for (const name of names) {
     const shot = await ev(`window.deskStills[${JSON.stringify(name)}](${RATIO})`);
     if (!shot) throw new Error(`No still hook for ${name}`);
+    shots.push([name, shot]);
+  }
+  for (const [name, shot] of shots) {
     const file = `${outDir}/${name}.png`;
     writeFileSync(file, Buffer.from(shot.png.split(',')[1], 'base64'));
     // The live canvas keeps spare room round the object. The picture doesn't need it, so it's
