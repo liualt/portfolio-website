@@ -18,7 +18,7 @@ Last updated 2026-12-02.
 
 ### Next
 
-The 2026-12-03 performance and regressions audit, its plan and a handoff are in `notes/perf-audit.md`. Start there. The 2026-12-07 review's action plan is further down this file.
+The 2026-12-03 performance and regressions audit, its plan and a handoff are in `notes/perf-audit.md`. The full 2026-12-19 portfolio, cover, case-study and internship positioning audit is in `notes/portfolio-audit.md`. The earlier 2026-12-07 review's action plan is further down this file.
 
 1. The about and contact area. Email, LinkedIn and the texture credit showed only in simple view, so the live site has none of them until it's built.
 2. The case study layout, once it's designed.
