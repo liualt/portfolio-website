@@ -18,6 +18,9 @@ export const readEase = (name: string) => root().getPropertyValue(name).trim() |
 /** A plain number token, such as an ink strength. */
 export const readNumber = (name: string) => Number(root().getPropertyValue(name)) || 0;
 
+/** The root font size in px: what 1rem is right now. */
+export const rootRem = () => parseFloat(root().fontSize) || 16;
+
 /** A token as written, such as a colour. */
 export const readValue = (name: string) => root().getPropertyValue(name).trim();
 

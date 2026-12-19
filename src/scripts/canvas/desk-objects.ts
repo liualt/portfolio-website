@@ -7,6 +7,7 @@ import type { createPresentation } from './present';
 import { HOME_CARD_ANGLE } from '../../config/home-layout';
 import { OBJECT_FRUGAL_MEMORY, OBJECT_INTENT, STILL_ON_PHONE } from '../../config/desk-objects';
 import { isOff } from '../shared/tuning';
+import { loadImage } from '../shared/images';
 
 type Place = { x: number; y: number };
 
@@ -23,12 +24,16 @@ export function mountDeskObjects(
   };
 
   // The ID card starts first. The badge and the mug are only decoration, so a reader skips them.
-  // The mug starts last.
+  // The mug starts last. `textures` are the pictures each one is drawn from, which are fetched
+  // along with its code.
+  const card = document.querySelector<HTMLCanvasElement>('[data-id-card]');
+  const mug = document.querySelector<HTMLCanvasElement>('[data-coffee-mug]');
   const objects = [
     {
       name: 'id-card',
       arrive: 'slide' as const,
-      canvas: document.querySelector<HTMLCanvasElement>('[data-id-card]'),
+      canvas: card,
+      textures: [card?.dataset.front, card?.dataset.strap],
       preload: () => import('../objects/id-card'),
       load: (canvas: HTMLCanvasElement) =>
         import('../objects/id-card').then(({ mountIdCard }) =>
@@ -45,6 +50,7 @@ export function mountDeskObjects(
       name: 'figma-badge',
       arrive: 'set-down' as const,
       canvas: document.querySelector<HTMLCanvasElement>('[data-figma-badge]'),
+      textures: [] as (string | undefined)[],
       preload: () => import('../objects/figma-badge'),
       load: (canvas: HTMLCanvasElement) =>
         import('../objects/figma-badge').then(({ mountFigmaBadge }) => mountFigmaBadge(canvas, { view, place: places.figmaBadge })),
@@ -52,7 +58,8 @@ export function mountDeskObjects(
     {
       name: 'coffee-mug',
       arrive: 'set-down' as const,
-      canvas: document.querySelector<HTMLCanvasElement>('[data-coffee-mug]'),
+      canvas: mug,
+      textures: [mug?.dataset.latte],
       preload: () => import('../objects/coffee-mug'),
       load: (canvas: HTMLCanvasElement) =>
         import('../objects/coffee-mug').then(({ mountCoffeeMug }) =>
@@ -60,6 +67,9 @@ export function mountDeskObjects(
         ),
     },
   ];
+  /** Start fetching and decoding an object's textures. The object picks up the same images when it mounts. */
+  const fetchTextures = (obj: (typeof objects)[number]) =>
+    Promise.all(obj.textures.filter((src): src is string => !!src).map((src) => loadImage(src).catch(() => null)));
   // A still-only object still joins the opening, so its picture is set down with the rest. Its
   // mount loads nothing and reports that nothing went live. The canvas isn't hidden, because a
   // hidden mug canvas tells the physics there's no mug to bump into (mugSolid).
@@ -67,10 +77,15 @@ export function mountDeskObjects(
   const stillOnly = isOff('objects') || frugal() ? objects.map((o) => o.name) : document.documentElement.dataset.screen === 'phone' ? STILL_ON_PHONE : [];
   // Each object waits as its crisp still picture until someone reaches for it, so three.js and
   // WebGL shader compilation never stall the opening or the first pan.
-  for (const { name, arrive, canvas, load } of objects) {
+  for (const obj of objects) {
+    const { name, arrive, canvas, load } = obj;
     if (!canvas) continue;
     const still = stillOf(name);
-    const live = () => load(canvas).then(() => true, failed(canvas));
+    // The textures download while the code does, rather than after it.
+    const live = () => {
+      void fetchTextures(obj);
+      return load(canvas).then(() => true, failed(canvas));
+    };
     // Only an object with a picture can wait for a reach: the picture is what gets reached for.
     const waits = !!still;
     const mount = stillOnly.includes(name) ? () => Promise.resolve(false) : waits ? () => reachFor(still).then(live) : live;
@@ -78,9 +93,9 @@ export function mountDeskObjects(
   }
 
   // Wait until the browser's load event has finished (progress bar done) and the opening has
-  // landed, then download the 3D modules one by one during idle on fast connections. That keeps
-  // the initial load fast while ensuring the first tap or hover on a 3D object doesn't stall
-  // waiting for a ~650 KB three.js download.
+  // landed, then download the 3D modules and their textures one by one during idle on fast
+  // connections. That keeps the initial load fast while ensuring the first tap or hover on a 3D
+  // object doesn't stall waiting for the 590 KB three.js download or its pictures.
   if (!slowNetwork() && stillOnly.length < objects.length) {
     const pageLoaded =
       document.readyState === 'complete'
@@ -95,7 +110,7 @@ export function mountDeskObjects(
     Promise.all([pageLoaded, presentation.landed]).then(async () => {
       for (const obj of queue) {
         await nextIdle();
-        await obj.preload().catch(() => {});
+        await Promise.all([obj.preload().catch(() => {}), fetchTextures(obj)]);
       }
     });
   }

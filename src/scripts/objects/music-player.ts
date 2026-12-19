@@ -15,22 +15,20 @@
 // lies at negative y), z towards the viewer, and the paper is z = 0.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Spring } from '../canvas/spring';
 import { mugSolid, pushCircleOffCircle } from '../canvas/physics';
 import { createDeskObject } from './desk-object';
 import { discTextures } from './music-player/discs';
-import { conform, extrudedBody, pillow } from './music-player/geometry';
+import { buildPlayer } from './music-player/player';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
 import { bounceOffMug, glide, keepInside, mugCircles, sheetArea } from './glide';
-import { onSheetResize, shadowTexture, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, TurningShadow, type SheetView } from './desk';
-import { readLength, readNumber, readValue } from '../shared/tokens';
+import { addDeskLight, createStudios, onSheetResize, roundedOutline, shadowReach, shadowTexture, sheetReady, sunShadow, TurningShadow, type SheetView } from './desk';
+import { readLength, readNumber, readValue, rootRem } from '../shared/tokens';
 import { unlockAudio, slotClick } from '../sound/audio';
 import { Deck, prepare } from '../sound/player';
 import type { Track } from '../../data/music';
 import { SHEET_PRESS_ORDER } from '../../config/canvas';
-import { ID_CARD_LIGHT } from '../../config/id-card';
 import { STUDIO_SIZE } from '../../config/desk-objects';
 import {
   DISC_APPROACH_MS,
@@ -51,30 +49,21 @@ import {
   DISC_SLEEP_SPEED,
   PLAYER_ANGLE,
   PLAYER_ANTIALIAS_BELOW,
-  PLAYER_BEZEL,
   PLAYER_BUTTON_TRAVEL,
   PLAYER_CORNER,
   PLAYER_DARK_STUDIO,
   PLAYER_CAMERA_DEPTH,
   PLAYER_FOV,
-  PLAYER_GLASS_ROUGHNESS,
   PLAYER_MAX_BUFFER_PIXELS,
   PLAYER_MAX_PIXEL_RATIO,
   PLAYER_MAX_PIXEL_RATIO_TOUCH,
   PLAYER_PAN_QUIET,
-  PLAYER_PLASTIC_ROUGHNESS,
-  PLAYER_RING,
-  PLAYER_ROUGHNESS,
   PLAYER_SLOT,
-  PLAYER_SHADOW_PAD,
-  PLAYER_DARK_ROUGHNESS,
   DISC_ANISOTROPY,
   PLAYER_STUDIO,
   PLAYER_VIEW_BLOCK,
   PLAYER_VIEW_SPARE,
   SCREEN_PAUSED,
-  SCREEN_TEXELS,
-  SCREEN_TYPE,
 } from '../../config/music-player';
 
 interface Options {
@@ -165,122 +154,33 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
   });
   const { renderer, wake } = obj;
   const scene = new THREE.Scene();
-  // Two reflection maps: a dark room for the plastic, glass and vinyl, and a lit one for the metal,
-  // which shows only what it reflects.
-  const makeStudios = () => {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const dark = studioEnvironment(pmrem, readValue('--id-card-studio'), PLAYER_DARK_STUDIO, STUDIO_SIZE['music-player']);
-    const lit = studioEnvironment(pmrem, readValue('--player-studio'), PLAYER_STUDIO, STUDIO_SIZE['music-player']);
-    pmrem.dispose();
-    return { dark, lit };
-  };
-  let studios = makeStudios();
-  scene.environment = studios.dark.texture;
   const camera = new THREE.PerspectiveCamera(PLAYER_FOV, 1, 1, 10);
   // Light adds up to π on a surface facing up, which in three.js shows a colour exactly as given,
   // from the same sun as the ID card. Metal ignores it and shows only the studio.
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * ID_CARD_LIGHT.ambient));
-  const sun = new THREE.DirectionalLight(0xffffff, Math.PI * ID_CARD_LIGHT.sun);
-  const light = sunDirection();
-  sun.position.set(light.x, light.y, light.z);
-  scene.add(sun);
+  addDeskLight(scene);
 
-  // Materials
-  const metal = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(readValue('--player-metal')),
-    metalness: 1,
-    roughness: PLAYER_ROUGHNESS,
-    envMap: studios.lit.texture,
-  });
-  const plastic = new THREE.MeshStandardMaterial({ color: new THREE.Color(readValue('--player-plastic')), roughness: PLAYER_PLASTIC_ROUGHNESS });
-  const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(readValue('--disc-vinyl')), roughness: PLAYER_DARK_ROUGHNESS });
-
-  // The player. Its lean pivots on its middle, half way up its thickness, so everything in it is
-  // built with z measured from there.
-  const zShift = -T / 2;
-  const body = new THREE.Mesh(extrudedBody(W, L, T, zShift), metal);
-
-  // Where things sit on the face, in the player's own y, which runs up the page from its middle.
-  const fromTop = (share: number) => L / 2 - L * share;
-  const bezelW = W * PLAYER_BEZEL.width;
-  const bezelH = L * PLAYER_BEZEL.height;
-  const bezelY = L / 2 - L * PLAYER_BEZEL.fromTop - bezelH / 2;
-  const ringY = fromTop(PLAYER_RING.y);
-  const ringOuter = W * PLAYER_RING.outer;
-  const ringInner = W * PLAYER_RING.inner;
-  const buttonR = W * PLAYER_RING.button;
-  const ringEdge = W * PLAYER_RING.edge;
-  const raise = T * PLAYER_RING.raise;
-
-  // The screen: black glass with the display under it. One mesh: the glass reflects the studio,
-  // and the display glows through it from an emissive texture drawn on a 2D canvas.
-  const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = Math.ceil(bezelW * SCREEN_TEXELS);
-  screenCanvas.height = Math.ceil(bezelH * SCREEN_TEXELS);
-  const screenMap = new THREE.CanvasTexture(screenCanvas);
-  screenMap.colorSpace = THREE.SRGBColorSpace;
-  screenMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const glass = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(readValue('--player-glass')),
-    roughness: PLAYER_GLASS_ROUGHNESS,
-    emissive: 0xffffff,
-    emissiveMap: screenMap,
-    emissiveIntensity: 0,
-  });
-  const bezelGeometry = conform(new THREE.PlaneGeometry(bezelW, bezelH, 24, 4), W, T, raise * 0.4, zShift);
-  bezelGeometry.translate(0, bezelY, 0);
-  const bezel = new THREE.Mesh(bezelGeometry, glass);
-
-  // The ring, the dark gap round the button, and the button.
-  const ringGeometry = conform(pillow(ringInner, ringOuter, ringEdge), W, T, raise, zShift);
-  const ring = new THREE.Mesh(ringGeometry, plastic);
-  const gapGeometry = new THREE.RingGeometry(buttonR * 0.95, ringInner * 1.02, 64, 1);
-  conform(gapGeometry, W, T, raise * 0.15, zShift);
-  const slotW = D * PLAYER_SLOT.width;
-  const slotLine = T * PLAYER_SLOT.line;
-  const slotY = L / 2 - L * PLAYER_SLOT.fromTop;
-  const slotGeometry = conform(new THREE.PlaneGeometry(slotW, slotLine, 16, 1), W, T, 0.05, zShift);
-  slotGeometry.translate(0, slotY, 0);
-  gapGeometry.translate(0, ringY, 0);
-  const darkParts = new THREE.Mesh(mergeGeometries([gapGeometry, slotGeometry]), dark);
-  const buttonGeometry = conform(pillow(0, buttonR, ringEdge * 0.8), W, T, raise * 0.6, zShift);
-  const button = new THREE.Mesh(buttonGeometry, metal);
-  button.position.y = ringY;
-
-  // conform() gives every part the normals of the top it sits on. The ring and button are then
-  // tipped at their edges, so they read as rounded parts standing on it.
-  const tipEdges = (g: THREE.BufferGeometry, r0: number, r1: number) => {
-    const pos = g.attributes.position;
-    const nor = g.attributes.normal;
-    const tip = Math.sin(rad(40));
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const d = Math.hypot(x, y);
-      const outer = d > r1 - ringEdge * 0.5;
-      const inner = r0 > 0 && d < r0 + ringEdge * 0.5;
-      if (!outer && !inner) continue;
-      const s = (outer ? 1 : -1) * tip;
-      nor.setXYZ(i, nor.getX(i) + (x / d) * s, (y / d) * s, nor.getZ(i) * Math.cos(rad(40)));
-    }
-  };
-  tipEdges(ringGeometry, ringInner, ringOuter);
-  tipEdges(buttonGeometry, 0, buttonR);
-  ringGeometry.translate(0, ringY, 0);
-
-  const playerRoot = new THREE.Group();
-  const playerLean = new THREE.Group();
-  playerLean.position.z = T / 2;
-  playerLean.add(body, bezel, ring, darkParts, button);
-  playerRoot.add(playerLean);
+  // The player (music-player/player.ts). Metal shows only what it reflects, so it has a lit room
+  // of its own to reflect, and the plastic, glass and vinyl a dark one.
+  const { root: playerRoot, lean: playerLean, metal, glass, button, ringY, buttonR, drawScreen: paintScreen, fontFamily } = buildPlayer(renderer, { W, L, T, D });
   scene.add(playerRoot);
+  const restoreStudios = createStudios(
+    renderer,
+    {
+      dark: { background: readValue('--id-card-studio'), panels: PLAYER_DARK_STUDIO, size: STUDIO_SIZE['music-player'] },
+      lit: { background: readValue('--player-studio'), panels: PLAYER_STUDIO, size: STUDIO_SIZE['music-player'] },
+    },
+    (maps) => {
+      scene.environment = maps.dark;
+      metal.envMap = maps.lit;
+      metal.needsUpdate = true;
+    },
+  );
 
   // Its shadow on the paper, drawn once. The player never lifts.
-  const pad = PLAYER_SHADOW_PAD;
   const shadowZ = 0.05;
   // The sheet's one shadow, for the player's thickness. The player lies at an angle, so its
   // shadow is moved along the sun rather than turned with it.
-  const playerShadow = new TurningShadow(W, L, W * PLAYER_CORNER, [sunShadow(T)], pad);
+  const playerShadow = new TurningShadow(W, L, [sunShadow(T)], roundedOutline(W, L, W * PLAYER_CORNER));
   playerShadow.renderOrder = 1;
   scene.add(...playerShadow.meshes);
 
@@ -290,8 +190,11 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
   // when the player moves onto the canvas page and discs could be thrown far apart. Everything is
   // built at the token sizes when the page opened, and the box scales it by k after a font size
   // change.
-  const playerRoom = Math.hypot(W, L) / 2 + pad;
-  const discPad = R * Math.max(liftScale, 1) + pad;
+  // The sheet's one shadow, for a disc's thickness at rest and the prints' lift height in the hand.
+  const contactLayers = [sunShadow(discT)];
+  const liftedLayers = [sunShadow(readLength('--lift-height'))];
+  const playerRoom = Math.hypot(W, L) / 2 + playerShadow.reach;
+  const discPad = (R + Math.max(...[...contactLayers, ...liftedLayers].map(shadowReach))) * Math.max(liftScale, 1);
   const box = createViewBox({
     canvas,
     view,
@@ -318,7 +221,7 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
     },
   });
 
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rem = rootRem();
   const player = { x: options.place.x * rem, y: -options.place.y * rem, angle: rad(PLAYER_ANGLE) };
   playerRoot.position.set(player.x, player.y, 0);
   playerRoot.rotation.z = player.angle;
@@ -365,20 +268,20 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
   const centres = readValue('--disc-centres')
     .split(/,(?![^(]*\))/)
     .map((c) => c.trim());
-  // The sheet's one shadow, for a disc's thickness at rest and the prints' lift height in the hand.
-  const contactLayers = [sunShadow(discT)];
-  const liftedLayers = [sunShadow(readLength('--lift-height'))];
-  const contactMap = shadowTexture(D, D, R, contactLayers, pad);
-  const liftedMap = shadowTexture(D, D, R, liftedLayers, pad);
-  const shadowGeometry = new THREE.PlaneGeometry(D + pad * 2, D + pad * 2);
+  // Every disc shares the two shadow pictures and their quads.
+  const discOutline = roundedOutline(D, D, R);
+  const contactShadow = shadowTexture(D, D, contactLayers, discOutline);
+  const liftedShadow = shadowTexture(D, D, liftedLayers, discOutline);
+  const contactGeometry = new THREE.PlaneGeometry(contactShadow.width, contactShadow.height);
+  const liftedGeometry = new THREE.PlaneGeometry(liftedShadow.width, liftedShadow.height);
 
   const discs: Disc[] = tracks.map((track, index) => {
     const spot = DISC_LAYOUT[index % DISC_LAYOUT.length];
     const at = { x: player.x + spot.x * W, y: player.y - spot.y * W };
     const colour = new THREE.Color(centres[index % centres.length] || 'white');
     discMesh.setColorAt(index, colour);
-    const contact = new THREE.Mesh(shadowGeometry, new THREE.MeshBasicMaterial({ map: contactMap, transparent: true, depthWrite: false }));
-    const lifted = new THREE.Mesh(shadowGeometry, new THREE.MeshBasicMaterial({ map: liftedMap, transparent: true, depthWrite: false }));
+    const contact = new THREE.Mesh(contactGeometry, new THREE.MeshBasicMaterial({ map: contactShadow.texture, transparent: true, depthWrite: false }));
+    const lifted = new THREE.Mesh(liftedGeometry, new THREE.MeshBasicMaterial({ map: liftedShadow.texture, transparent: true, depthWrite: false }));
     contact.renderOrder = lifted.renderOrder = 2;
     scene.add(contact, lifted);
     const control = document.createElement('button');
@@ -431,49 +334,8 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
     wake();
   };
 
-  // The screen's words, drawn when the song changes.
-  const fontFamily = readValue('--font-ui') || 'sans-serif';
-  const screenText = readValue('--player-screen-text');
-  const screenArtist = readValue('--player-screen-artist');
-  const backlight = readValue('--player-screen-backlight');
-  const drawScreen = () => {
-    const ctx = screenCanvas.getContext('2d')!;
-    const s = SCREEN_TEXELS;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, screenCanvas.width, screenCanvas.height);
-    ctx.fillStyle = 'black';
-    ctx.fillRect(0, 0, screenCanvas.width, screenCanvas.height);
-    if (!loaded) {
-      screenMap.needsUpdate = true;
-      return;
-    }
-    ctx.scale(s, s);
-    const inset = W * PLAYER_BEZEL.display;
-    const dw = bezelW - inset * 2;
-    const dh = bezelH - inset * 2;
-    ctx.fillStyle = backlight;
-    ctx.fillRect(inset, inset, dw, dh);
-    const padX = W * SCREEN_TYPE.pad;
-    const titleSize = W * SCREEN_TYPE.title;
-    const artistSize = W * SCREEN_TYPE.artist;
-    const gap = W * SCREEN_TYPE.gap;
-    const block = titleSize + gap + artistSize;
-    const y0 = inset + (dh - block) / 2;
-    const fit = (text: string, max: number) => {
-      if (ctx.measureText(text).width <= max) return text;
-      let t = text;
-      while (t.length > 1 && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1);
-      return `${t.trimEnd()}…`;
-    };
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = screenText;
-    ctx.font = `500 ${titleSize}px ${fontFamily}`;
-    ctx.fillText(fit(loaded.track.title, dw - padX * 2), inset + padX, y0);
-    ctx.fillStyle = screenArtist;
-    ctx.font = `400 ${artistSize}px ${fontFamily}`;
-    ctx.fillText(fit(loaded.track.artist, dw - padX * 2), inset + padX, y0 + titleSize + gap);
-    screenMap.needsUpdate = true;
-  };
+  // The screen shows the loaded song's title and artist.
+  const drawScreen = () => paintScreen(loaded?.track ?? null);
   drawScreen();
   // The canvas's text needs the font loaded first, or it falls back for the first song.
   document.fonts?.load(`500 16px ${fontFamily}`).then(() => loaded && drawScreen(), () => {});
@@ -958,16 +820,6 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
     placeControls();
     wake();
   });
-
-  // A lost graphics context comes back with the studio reflection blank, so it's drawn again.
-  const restoreStudios = () => {
-    studios.dark.dispose();
-    studios.lit.dispose();
-    studios = makeStudios();
-    scene.environment = studios.dark.texture;
-    metal.envMap = studios.lit.texture;
-    metal.needsUpdate = true;
-  };
 
   discs.forEach((d) => {
     fitDisc(d);

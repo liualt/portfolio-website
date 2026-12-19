@@ -28,7 +28,7 @@ import {
   TOUCH_SLOP,
 } from '../../config/canvas';
 import { DRAG_TILT_MAX, DRAG_TILT_PER_SPEED, THROW_WINDOW } from '../../config/handling';
-import { readLength, readNumber, readTime } from '../shared/tokens';
+import { readLength, readNumber, readTime, rootRem } from '../shared/tokens';
 import { impact, mugFootprint, mugSolid, pushBoxOffCircle, type Box, type Circle } from './physics';
 import { Spring } from './spring';
 
@@ -85,7 +85,7 @@ function throwVelocity(trail: { x: number; y: number; t: number }[], now: number
 export function createCards(sheet: HTMLElement, canvas: CanvasControl, storageKey = 'card-positions-v2') {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const liftScale = readNumber('--card-lift-scale') || 1;
-  const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rem = rootRem;
   // The two heights a print has a shadow drawn for, in rem. Length tokens come back in px.
   const liftHeight = readLength('--lift-height') / rem() || 3.5;
   const mugHeight = readLength('--mug-height') / rem() || 7.2;

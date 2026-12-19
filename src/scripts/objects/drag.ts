@@ -7,15 +7,12 @@
 import * as THREE from 'three';
 import type { Spring } from '../canvas/spring';
 import type { DeskObject } from './desk-object';
-import { sheetCursor, type SheetView } from './desk';
+import { NOT_OURS, sheetCursor, type SheetView } from './desk';
 import type { ViewBox } from './view-box';
-import { CANVAS_NO_PAN, CARD_DRAG_THRESHOLD, CARD_SPRING } from '../../config/canvas';
+import { CARD_DRAG_THRESHOLD, CARD_SPRING } from '../../config/canvas';
 import { DRAG_TILT_FADE, DRAG_TILT_MAX, DRAG_TILT_PER_SPEED, HOVER_LEAN, THROW_WINDOW } from '../../config/handling';
 
 const clamp = THREE.MathUtils.clamp;
-
-/** Presses on these belong to them, even where an object lies underneath. */
-const NOT_OURS = `${CANVAS_NO_PAN}, [data-card], dialog`;
 
 type Point = { x: number; y: number };
 
