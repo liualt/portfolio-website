@@ -2,6 +2,7 @@
 // steel split ring through the card's slot and the crimp the strap's two ends are sewn into.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { roundedRect, studioEnvironment, type Panel } from '../desk';
 import { readValue } from '../../shared/tokens';
 import { STUDIO_SIZE } from '../../../config/desk-objects';
@@ -42,17 +43,18 @@ export interface ClipSizes {
 }
 
 /**
- * The clip, in the card's own axes. The ring stands steeply through the slot, so half of it is
- * under the card.
+ * The clip, in the card's own axes, as one mesh: its three parts are all the same metal and never
+ * move apart, so they're drawn in one call instead of three. The ring stands steeply through the
+ * slot, so half of it is under the card.
  */
 export function buildClip(metal: THREE.Material, { slotW, slotY, slotH, cardW, ribbonW, thick }: ClipSizes) {
   const ringR = slotW * 0.3;
   const ringTube = Math.max(1.1, cardW * 0.0075);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, ringTube, 12, 48), metal);
-  ring.rotation.x = rad(72);
-  ring.position.set(0, slotY + slotH * 0.15, 0);
+  const ringTilt = rad(72);
+  const ringY = slotY + slotH * 0.15;
+  const ring = new THREE.TorusGeometry(ringR, ringTube, 12, 48).rotateX(ringTilt).translate(0, ringY, 0);
   // The ring's top, where the crimp hangs from, as it looks from above.
-  const ringTop = ring.position.y + ringR * Math.cos(ring.rotation.x);
+  const ringTop = ringY + ringR * Math.cos(ringTilt);
 
   // The crimp: a pressed steel sleeve over the strap's ends, rounded over on every side, so its
   // edges pick up the light the way stamped metal does.
@@ -70,14 +72,15 @@ export function buildClip(metal: THREE.Material, { slotW, slotY, slotH, cardW, r
     bevelSegments: 5,
     curveSegments: 12,
   });
-  crimpGeometry.translate(0, 0, crimpRound);
-  const crimp = new THREE.Mesh(crimpGeometry, metal);
   // A small eye at the bottom of the crimp links it to the ring.
   const eyeR = ringTube * 2.4;
-  const eye = new THREE.Mesh(new THREE.TorusGeometry(eyeR, ringTube * 0.8, 10, 24), metal);
   const crimpY = ringTop + eyeR * 1.6 + crimpH / 2;
-  crimp.position.set(0, crimpY, thick / 2 + 0.4);
-  eye.position.set(0, crimpY - crimpH / 2 - eyeR * 0.6, thick / 2 + 1.2);
+  crimpGeometry.translate(0, crimpY, crimpRound + thick / 2 + 0.4);
+  const eye = new THREE.TorusGeometry(eyeR, ringTube * 0.8, 10, 24).translate(0, crimpY - crimpH / 2 - eyeR * 0.6, thick / 2 + 1.2);
 
-  return { ring, crimp, eye, ringR, ringTube, crimpW, crimpH, crimpDepth, crimpY };
+  // The extruded crimp has no index and the rings do, and merging needs them alike.
+  const parts = [ring.toNonIndexed(), crimpGeometry, eye.toNonIndexed()];
+  const clip = new THREE.Mesh(mergeGeometries(parts), metal);
+  [ring, eye, ...parts].forEach((g) => g.dispose());
+  return { clip, ringR, ringTube, crimpW, crimpH, crimpDepth, crimpY };
 }

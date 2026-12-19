@@ -250,13 +250,13 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
   let metalStudio = cardStudio(pmrem, true);
   metal.envMap = metalStudio.texture;
   pmrem.dispose();
-  const { ring, crimp, eye, ringR, ringTube, crimpW, crimpH, crimpDepth, crimpY } = buildClip(metal, { slotW, slotY, slotH, cardW, ribbonW, thick });
+  const { clip, ringR, ringTube, crimpW, crimpH, crimpDepth, crimpY } = buildClip(metal, { slotW, slotY, slotH, cardW, ribbonW, thick });
 
   // Group order: position and turn on the paper, then the lean, then the card itself. The lean
   // pivots on the card's middle.
   const cardRoot = new THREE.Group();
   const cardLean = new THREE.Group();
-  cardLean.add(bodyMesh, frontMesh, ring, crimp, eye);
+  cardLean.add(bodyMesh, frontMesh, clip);
   cardRoot.add(cardLean);
   scene.add(cardRoot);
 
