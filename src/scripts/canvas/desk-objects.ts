@@ -34,7 +34,6 @@ export function mountDeskObjects(
       arrive: 'slide' as const,
       canvas: card,
       textures: [card?.dataset.front, card?.dataset.strap],
-      preload: () => import('../objects/id-card'),
       load: (canvas: HTMLCanvasElement) =>
         import('../objects/id-card').then(({ mountIdCard }) =>
           mountIdCard(canvas, {
@@ -51,7 +50,6 @@ export function mountDeskObjects(
       arrive: 'set-down' as const,
       canvas: document.querySelector<HTMLCanvasElement>('[data-figma-badge]'),
       textures: [] as (string | undefined)[],
-      preload: () => import('../objects/figma-badge'),
       load: (canvas: HTMLCanvasElement) =>
         import('../objects/figma-badge').then(({ mountFigmaBadge }) => mountFigmaBadge(canvas, { view, place: places.figmaBadge })),
     },
@@ -60,7 +58,6 @@ export function mountDeskObjects(
       arrive: 'set-down' as const,
       canvas: mug,
       textures: [mug?.dataset.latte],
-      preload: () => import('../objects/coffee-mug'),
       load: (canvas: HTMLCanvasElement) =>
         import('../objects/coffee-mug').then(({ mountCoffeeMug }) =>
           mountCoffeeMug(canvas, { view, place: places.coffeeMug, latte: canvas.dataset.latte ?? '' }),
@@ -75,42 +72,82 @@ export function mountDeskObjects(
   // hidden mug canvas tells the physics there's no mug to bump into (mugSolid).
   // ?off=objects on /test keeps every object as its still, and so does Save-Data or low memory.
   const stillOnly = isOff('objects') || frugal() ? objects.map((o) => o.name) : document.documentElement.dataset.screen === 'phone' ? STILL_ON_PHONE : [];
-  // Each object waits as its crisp still picture until someone reaches for it, so three.js and
-  // WebGL shader compilation never stall the opening or the first pan.
+
+  // Each object lands as its crisp still picture so the opening and loading bar finish right away.
+  // Once the page is loaded and the opening has landed, the background queue mounts them one by
+  // one during idle while the sheet is still. Reaching for an object before its turn jumps it to
+  // the front; on slow connections objects mount only when reached for.
+  type QueueEntry = { started: () => boolean; start: () => Promise<boolean> };
+  const queue: QueueEntry[] = [];
   for (const obj of objects) {
     const { name, arrive, canvas, load } = obj;
     if (!canvas) continue;
     const still = stillOf(name);
-    // The textures download while the code does, rather than after it.
-    const live = () => {
-      void fetchTextures(obj);
-      return load(canvas).then(() => true, failed(canvas));
+    if (stillOnly.includes(name)) {
+      presentation.addObject(still, canvas, () => Promise.resolve(false), arrive, !!still);
+      continue;
+    }
+    let trigger!: () => void;
+    let triggered = false;
+    let mounting: Promise<boolean> | null = null;
+    let reach: { cancel: () => void } | null = null;
+    const ready = new Promise<void>((resolve) => (trigger = resolve));
+    const start = () => {
+      if (!triggered) {
+        triggered = true;
+        reach?.cancel();
+        reach = null;
+        trigger();
+      }
+      if (!mounting) {
+        // The textures download while the code does, rather than after it.
+        void fetchTextures(obj);
+        mounting = load(canvas).then(() => true, failed(canvas));
+      }
+      return mounting;
     };
-    // Only an object with a picture can wait for a reach: the picture is what gets reached for.
     const waits = !!still;
-    const mount = stillOnly.includes(name) ? () => Promise.resolve(false) : waits ? () => reachFor(still).then(live) : live;
+    const mount = waits
+      ? async () => {
+          if (!triggered) reach = watchReach(still, () => start());
+          await ready;
+          return start();
+        }
+      : start;
     presentation.addObject(still, canvas, mount, arrive, waits);
+    if (waits) queue.push({ started: () => triggered, start });
   }
 
   // Wait until the browser's load event has finished (progress bar done) and the opening has
-  // landed, then download the 3D modules and their textures one by one during idle on fast
-  // connections. That keeps the initial load fast while ensuring the first tap or hover on a 3D
-  // object doesn't stall waiting for the 590 KB three.js download or its pictures.
-  if (!slowNetwork() && stillOnly.length < objects.length) {
+  // landed, then mount the 3D objects one by one during idle while the sheet isn't panning.
+  if (!slowNetwork() && queue.length) {
+    let lastPan = 0;
+    view.onChange(() => (lastPan = performance.now()));
     const pageLoaded =
       document.readyState === 'complete'
         ? Promise.resolve()
         : new Promise<void>((resolve) => window.addEventListener('load', () => resolve(), { once: true }));
     const nextIdle = () =>
       new Promise<void>((resolve) => {
-        if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: OBJECT_INTENT.preloadAfter * 2 });
-        else setTimeout(resolve, OBJECT_INTENT.preloadAfter);
+        if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout: OBJECT_INTENT.idleTimeout });
+        else setTimeout(resolve, OBJECT_INTENT.fallbackDelay);
       });
-    const queue = objects.filter((o) => !stillOnly.includes(o.name));
+    const sheetQuiet = () =>
+      new Promise<void>((resolve) => {
+        const check = () => {
+          const left = OBJECT_INTENT.panQuiet - (performance.now() - lastPan);
+          if (left <= 0) resolve();
+          else setTimeout(check, left);
+        };
+        check();
+      });
     Promise.all([pageLoaded, presentation.landed]).then(async () => {
-      for (const obj of queue) {
+      for (const entry of queue) {
+        if (entry.started()) continue;
         await nextIdle();
-        await Promise.all([obj.preload().catch(() => {}), fetchTextures(obj)]);
+        await sheetQuiet();
+        if (entry.started()) continue;
+        await entry.start();
       }
     });
   }
@@ -133,37 +170,37 @@ function slowNetwork() {
 }
 
 /**
- * Resolves the first time someone reaches for the object whose picture is `target`: a mouse moving
- * within OBJECT_INTENT.reach px of it, or a press on it. The objects take no keyboard input, so
- * there's no keyboard reach.
+ * Calls `onReach` the first time someone reaches for the object whose picture is `target`: a mouse
+ * moving within OBJECT_INTENT.reach px of it, or a press on it. Returns `cancel` so the background
+ * mount can drop the listeners once the object starts on its own.
  */
-function reachFor(target: HTMLElement) {
+function watchReach(target: HTMLElement, onReach: () => void) {
   const viewport = document.querySelector<HTMLElement>('[data-viewport]') ?? document.body;
-  return new Promise<void>((resolve) => {
-    // Measuring the picture forces the browser to finish styling the frame, which made every mouse
-    // move during a pan cost a style pass per object. So a held button skips the check (the press
-    // was already checked), and a hovering mouse reuses a measurement for OBJECT_INTENT.remeasure ms.
-    let r = target.getBoundingClientRect();
-    let measured = performance.now();
-    const near = (e: PointerEvent) => {
-      if (e.type === 'pointermove' && e.timeStamp - measured > OBJECT_INTENT.remeasure) {
-        r = target.getBoundingClientRect();
-        measured = e.timeStamp;
-      } else if (e.type === 'pointerdown') r = target.getBoundingClientRect();
-      const m = e.type === 'pointermove' ? OBJECT_INTENT.reach : 0;
-      return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m;
-    };
-    const check = (e: PointerEvent) => {
-      if (e.type === 'pointermove' && (e.pointerType !== 'mouse' || e.buttons)) return;
-      if (near(e)) done();
-    };
-    const done = () => {
-      viewport.removeEventListener('pointermove', check);
-      viewport.removeEventListener('pointerdown', check, true);
-      resolve();
-    };
-    viewport.addEventListener('pointermove', check, { passive: true });
-    // Capture, so a press that the sheet or a print takes for itself still counts.
-    viewport.addEventListener('pointerdown', check, true);
-  });
+  // Measuring the picture forces the browser to finish styling the frame, which made every mouse
+  // move during a pan cost a style pass per object. So a held button skips the check (the press
+  // was already checked), and a hovering mouse reuses a measurement for OBJECT_INTENT.remeasure ms.
+  let r = target.getBoundingClientRect();
+  let measured = performance.now();
+  const near = (e: PointerEvent) => {
+    if (e.type === 'pointermove' && e.timeStamp - measured > OBJECT_INTENT.remeasure) {
+      r = target.getBoundingClientRect();
+      measured = e.timeStamp;
+    } else if (e.type === 'pointerdown') r = target.getBoundingClientRect();
+    const m = e.type === 'pointermove' ? OBJECT_INTENT.reach : 0;
+    return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m;
+  };
+  const cancel = () => {
+    viewport.removeEventListener('pointermove', check);
+    viewport.removeEventListener('pointerdown', check, true);
+  };
+  const check = (e: PointerEvent) => {
+    if (e.type === 'pointermove' && (e.pointerType !== 'mouse' || e.buttons)) return;
+    if (!near(e)) return;
+    cancel();
+    onReach();
+  };
+  viewport.addEventListener('pointermove', check, { passive: true });
+  // Capture, so a press that the sheet or a print takes for itself still counts.
+  viewport.addEventListener('pointerdown', check, true);
+  return { cancel };
 }

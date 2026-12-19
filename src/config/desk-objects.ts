@@ -17,15 +17,21 @@ export const OBJECT_LOAD_DELAY = { idle: 1500, idleStep: 500, timer: 300, timerS
 export const STILL_ON_PHONE: readonly string[] = ['coffee-mug'];
 
 /**
- * The 3D objects stay as their still pictures until someone reaches for one: a mouse within
- * `reach` CSS px of its picture, or a finger landing there. At rest the pictures look the same as
- * the live objects, and starting three WebGL scenes during the opening held up the page and the
- * pan (notes/perf-audit.md). On a fast connection the 3D code is downloaded one object at a time
- * once the page has loaded and the opening is over, whenever the browser is idle (waiting at most
- * twice `preloadAfter` ms), so a reach only waits for the scene to build. A hovering mouse measures
- * each picture at most once every `remeasure` ms, which the 48 px margin covers.
+ * The 3D objects arrive as their still pictures so the page, its opening and the browser's loading
+ * bar finish without waiting on three.js or WebGL shader compilation (notes/perf-audit.md). Once
+ * the page has loaded and the opening is over, on a fast connection they mount one by one in the
+ * background whenever the browser is idle (waiting at most `idleTimeout` ms, or `fallbackDelay` ms
+ * where requestIdleCallback isn't available) and the sheet has been still for `panQuiet` ms. On a
+ * slow connection, or if someone reaches for an object before its turn, it mounts on a mouse
+ * within `reach` CSS px or a press on its picture (`remeasure` throttles the hover box check).
  */
-export const OBJECT_INTENT = { reach: 48, preloadAfter: 1000, remeasure: 100 };
+export const OBJECT_INTENT = {
+  reach: 48,
+  remeasure: 100,
+  idleTimeout: 1500,
+  fallbackDelay: 200,
+  panQuiet: 250,
+};
 
 /**
  * A device that reports this many GB of memory or less (navigator.deviceMemory)
