@@ -328,7 +328,6 @@ export function createCanvas(viewport: HTMLElement, sheet: HTMLElement, options:
   let track: Sample[] = [];
   let pull = { x: 0, y: 0 };
 
-
   // The pull that shows the sheet where it is now, so a press on a sheet that's springing back
   // from its edge picks it up there without a jump.
   const grab = () => {

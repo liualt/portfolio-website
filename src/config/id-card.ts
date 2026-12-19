@@ -44,14 +44,6 @@ export const ID_CARD_MAX_BUFFER_PIXELS = 6_000_000;
 export const ID_CARD_ANTIALIAS_BELOW = 2;
 
 /**
- * How much of the direct light comes from all round and how much from the sun, as shares of π.
- * Together they add up to π on a surface facing up, which in three.js shows a colour exactly as
- * given. The music player and the mug share this light, which comes from the one sun, --sun-x
- * and --sun-y in tokens.css.
- */
-export const ID_CARD_LIGHT = { ambient: 0.6, sun: 0.46 };
-
-/**
  * The canvas is a box round the card and strap. It's sized up to whole blocks of this many sheet
  * px, with this share to spare, so a strap moving about inside it rarely needs a new buffer.
  */
@@ -123,8 +115,9 @@ export const LANYARD_LENGTH = 4.2;
  */
 export const LANYARD_POINTS = 28;
 
-/** Passes over the strap's constraints each step. More keeps it from stretching. */
-export const LANYARD_ITERATIONS = 8;
+/** Passes over the strap's constraints each step, and the final pass once the card has moved. */
+export const LANYARD_ITERATIONS = 20;
+export const LANYARD_FINISH_ITERATIONS = 8;
 
 /**
  * The physics steps this many times a second, whatever the screen's frame rate, and at most this
@@ -143,33 +136,30 @@ export const LANYARD_RESETTLE_STEPS = 40;
 
 /**
  * How much of its speed the strap keeps each step (60 a second). Webbing on paper drags, so it
- * whips briefly behind a thrown card and then lies still.
+ * whips behind a thrown card and then lies still.
  */
-export const LANYARD_KEEP = 0.8;
+export const LANYARD_KEEP = 0.87;
 
 /**
  * The paper's grip: when nothing pulls the strap, a point creeping slower than this many CSS px a
  * step stops dead, so the strap comes to rest instead of slowly drifting into shape.
  */
-export const LANYARD_GRIP = 0.6;
+export const LANYARD_GRIP = 0.55;
 
 /**
- * The sharpest the strap can turn at any one point, in degrees. With the strap's segment length
- * this sets its tightest loop, about half a card wide at 30, as in the photos of the real lanyard.
+ * The sharpest the strap can turn at any one point, in degrees, and how firmly each pass opens a
+ * tighter bend (by pushing the points either side apart so the tape keeps its length). With the
+ * strap's segment length this sets its tightest loop, about half a card wide at 30, as in the
+ * photos of the real lanyard.
  */
 export const LANYARD_MAX_TURN = 30;
-
-/**
- * How far a segment can go slack, as a share of its length. The tape can't stretch, but it doesn't
- * push either: pushing made a strap the card slid into buckle into small curls.
- */
-export const LANYARD_SLACK = 0.95;
+export const LANYARD_BEND_STRENGTH = 0.45;
 
 /**
  * Twisted satin springs back towards lying straight, so loops open out instead of staying wound
  * up. The share of the way each point moves towards the line between its neighbours, each step.
  */
-export const LANYARD_SPRING_BACK = 0.04;
+export const LANYARD_SPRING_BACK = 0.02;
 
 /**
  * Flat tape can't curve sideways in its own plane: it turns by tipping up onto its edge. Where the
@@ -191,7 +181,7 @@ export const LANYARD_EDGE_EASE = 0.25;
  * second number is how hard, as a share of the overlap closed each pass.
  */
 export const LANYARD_SPREAD = 1.2;
-export const LANYARD_SPREAD_STRENGTH = 0.3;
+export const LANYARD_SPREAD_STRENGTH = 0.25;
 
 /** Everything goes still once nothing has moved more than this many CSS px a step for this many ms. */
 export const ID_CARD_SLEEP_SPEED = 0.12;

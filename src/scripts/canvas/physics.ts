@@ -6,7 +6,7 @@
 
 import { COFFEE_MUG_PLACE } from '../../config/canvas-layout';
 import { MUG_FOOTPRINT, MUG_HANDLE, MUG_HANDLE_BEARING, MUG_IMPACT } from '../../config/coffee-mug';
-import { readLength, readNumber } from '../shared/tokens';
+import { readLength, readNumber, rootRem } from '../shared/tokens';
 
 // The mug's place depends on the screen (HOME_LAYOUT). The page says where before anything collides with it.
 let mugPlace = COFFEE_MUG_PLACE;
@@ -44,7 +44,7 @@ export interface Push {
  * stops against the mug stops at the rim you can see.
  */
 export function mugFootprint(): Circle[] {
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rem = rootRem();
   const D = readLength('--mug-diameter') / rem || 9.5;
   const H = readLength('--mug-height') / rem || 7.2;
   const liftScale = readNumber('--card-lift-scale') || 1;
@@ -62,14 +62,16 @@ export function mugFootprint(): Circle[] {
 }
 
 let mugCanvas: HTMLCanvasElement | null | undefined;
+let mugStill: HTMLImageElement | null | undefined;
 
 /**
- * Whether the mug is there to bump into. The home page hides its canvas when WebGL or the
- * script fails, and an invisible wall would be worse than none.
+ * Whether the mug is visible on the sheet to bump into. If WebGL or the script fails, the canvas
+ * is hidden while the still picture stays up, so the mug remains solid as long as either shows.
  */
 export function mugSolid() {
   if (mugCanvas === undefined) mugCanvas = document.querySelector<HTMLCanvasElement>('[data-coffee-mug]');
-  return !!mugCanvas && !mugCanvas.hidden;
+  if (mugStill === undefined) mugStill = document.querySelector<HTMLImageElement>('[data-still="coffee-mug"]');
+  return (!!mugCanvas && !mugCanvas.hidden) || (!!mugStill && !mugStill.hidden);
 }
 
 /** Push a circle of radius `r` at (x, y) out of circle `c`. */

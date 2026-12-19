@@ -321,6 +321,7 @@ export function createDeskObject(spec: DeskObjectSpec): DeskObject {
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       lost = true;
+      canvas.dataset.contextLost = 'true';
       const s = still();
       stillShown = !!s && (spec.atStart?.() ?? true);
       if (s && stillShown) {
@@ -330,6 +331,7 @@ export function createDeskObject(spec: DeskObjectSpec): DeskObject {
     });
     canvas.addEventListener('webglcontextrestored', () => {
       lost = false;
+      delete canvas.dataset.contextLost;
       spec.restore();
       fit(false, true);
       stale = !onScreen();

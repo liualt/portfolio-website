@@ -74,14 +74,8 @@ export const BADGE_ENAMEL_ANISOTROPY = 4;
  */
 export const BADGE_REST_TILT = { x: 2, y: -3 };
 
-/** The room left round the badge's pre-drawn shadow for its blur, in CSS px. */
-export const BADGE_SHADOW_PAD = 80;
-
-/**
- * The pre-drawn shadow: how far above the paper it lies, in sheet px, just enough not to flicker
- * against it, and how many picture pixels go to a sheet px. A soft shadow needs few.
- */
-export const BADGE_SHADOW = { z: 0.05, raster: 2 };
+/** How far above the paper the pre-drawn shadow lies, in sheet px, just enough not to flicker against it. */
+export const BADGE_SHADOW_Z = 0.05;
 
 /** How far in front of and behind the badge the camera sees, in sheet px, room for it lifted and leaning. */
 export const BADGE_CAMERA_DEPTH = 400;

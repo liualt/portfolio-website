@@ -6,7 +6,7 @@ Points marked "(guideline)" come from Vercel's Web Interface Guidelines.
 
 ## Where it stands
 
-Last updated 2026-12-02.
+Last updated 2026-12-19.
 
 - The site is the canvas at `/` and the case studies. Simple view was removed on 2026-11-26.
 - On the canvas: the paper sheet, the inked name block, the intro, panning with momentum, arrow keys, Home, touch pinch and position restore. The two work sections with Eklavya's images, picking up and dropping, the full-screen view for works that aren't case studies, and the view transition into and out of case studies. The ID card, the coffee mug, the Figma badge, the résumé, the Résumé and LinkedIn slips, and the pen arrows to the work.
@@ -18,7 +18,7 @@ Last updated 2026-12-02.
 
 ### Next
 
-The 2026-12-03 performance and regressions audit, its plan and a handoff are in `notes/perf-audit.md`. Start there.
+The 2026-12-03 performance and regressions audit, its plan and a handoff are in `notes/perf-audit.md`. The full 2026-12-19 portfolio, cover, case-study and internship positioning audit is in `notes/portfolio-audit.md`. The earlier 2026-12-07 review's action plan is further down this file.
 
 1. The about and contact area. Email, LinkedIn and the texture credit showed only in simple view, so the live site has none of them until it's built.
 2. The case study layout, once it's designed.
@@ -37,6 +37,39 @@ The 2026-12-03 performance and regressions audit, its plan and a handoff are in 
 
 - Sitemap, canonical URLs and share images once the domain is mapped.
 - Privacy-friendly analytics.
+
+## Action plan from the 2026-12-07 portfolio review
+
+An outside review of the site and the work, checked against the home page on 2026-12-07 at 1440×900 and 390×700. Nothing here is built until Eklavya picks it. Items marked (Eklavya) need Eklavya's Figma work, copy or facts first.
+
+### 1. Quick wins on the home page
+
+- Make the way to the work clickable. `DESIGN.md` already plans plain DM Sans links under the name that pan to each area. Build those (UI/UX work, Brand work, Résumé, Email, LinkedIn) and keep the pen arrows as handwritten notes. If the arrows themselves become buttons, their labels move to DM Sans, because buttons are never in the handwriting face.
+- Add a quiet way back to the middle on screen. Idea 2 below, "Tidy the desk", already covers it.
+- Replace the Résumé and LinkedIn slips with that link row. The folded résumé sheet stays as the résumé on the desk, so the page no longer shows two résumés. Email isn't on the home page at all yet. (Eklavya: the LinkedIn URL. The link is `#linkedin` until then.)
+- Fix the section notes clipped at the phone's edges. At 390×700, "UI/UX Design" shows as "UX Design" and "Brand Design" as "Brand De". The review's clipped desktop captions came from the 2026-12-01 screenshots and no longer happen at 1440×900.
+- Rewrite the intro. "Intentional and intuitive experiences" is a stock phrase, and leading with the degree reads as an engineer who dabbles in design. (Eklavya writes it.)
+
+### 2. The work itself
+
+- Redesign the Udemy, Lume and Wivme covers so each tells its own story instead of three phones in a row. Udemy crops into the study session card and course progress, with the typos fixed. Lume shows one large phone cropped at the bottom with one floating component on the green. Wivme gets one name throughout (Wivme or WISME), real topics in place of "Example topic", and a crop on the Now Playing transcript and waveform. The music player keeps three phones, since the colour change between them is the point, with its third screen's copy and times fixed. (Eklavya, in Figma. Then remake the prints.)
+- Show each work's `line` on the canvas as a one-line hook under the title. Every `line` is still a placeholder. Captions must stay on one line and `check:layout` fails on wraps, so this needs the compositions re-tuned. (Eklavya writes the lines.)
+- Build the case study layout as a 30-second scan: a strip under the cover with role, context, tools and a two-sentence problem and solution, then annotated screens, a rejected option or iteration, and final flows. This is already "Next" item 2. (Eklavya: the facts and the text.)
+- Use short silent loops, 3 to 6 seconds, inside case studies to show interactions such as Lume's film and book switch. No Figma embeds on the canvas or at the top of a case study. A "Try the prototype" link can go at the end. (Eklavya: the recordings and prototype links.)
+
+### 3. Bigger changes, tried on `/test` first
+
+- Put work on the phone's opening screen. At 390×700 no print shows at all, only the two notes at the edges. The phone composition already stacks its items, so one option is a UI/UX row under the name in that stack, with the canvas still panning both ways. The review suggests turning the phone into a vertical scroll. That's a structural change and needs `/grilling` first.
+- Weigh UI/UX above Brand Design, since Eklavya is applying for product roles. The mirrored layout is settled design, so this reopens it.
+- The mug's stain reads as a flat grey disc behind the rim at both sizes. Warm it into a dried coffee ring or remove it.
+- Move the Figma badge into the UI/UX area or tone down its colours. The review calls it a generic designer prop, the same reason Pantone chips were turned down. Dropping it is Eklavya's call.
+- Test a lighter paper, about 8 to 10% lighter, with softer grain, for caption contrast. Low priority, since `--color-muted` already passes AA over the flecks.
+
+### Where this plan departs from the review
+
+- The review suggests a coded interactive slice inside a case study, pitched as "I designed this and coded a working interactive slice". Eklavya doesn't write the site's code himself, so a recruiter would be told something untrue. A coded demo is fine if the case study stays honest about what he built directly.
+- Hooks such as "24-hour hackathon winner" are facts. Only exact, confirmed win names go on the site.
+- The slips aren't against the filled-pill rule. They're paper objects, a deliberate choice. They go because of the duplicate résumé and because a plain link row has room for Email.
 
 ## Parked: don't touch yet
 
@@ -99,7 +132,7 @@ Eklavya likes it. Not on the canvas for now.
 
 Eklavya wants the desk objects to look and move like real objects, so the ID card, the coffee mug, the Figma badge and the music player (now only on `/test/desk`) are live 3D in three.js. Nothing needs modelling software: the shapes are rounded boxes and extruded outlines built in code.
 - Each object gets its own small transparent WebGL canvas inside the sheet, so it pans with the sheet, and prints dragged over it stack the normal way. They show as saved still pictures first, and the live canvases fade in over them after the opening.
-- three.js loads after the prints have decoded, so the opening doesn't wait for it. Each canvas draws only while something moves and stops when it's off screen.
+- three.js loads after the page finishes loading and the opening has landed, mounting the objects one by one during idle while the sheet is still (or at once if someone reaches for one). Each canvas draws only while something moves and stops when it's off screen.
 - Light comes from one direction for every object, the same top left the lifted prints' shadow implies. Shadows fall on a transparent shadow-only floor, so they darken the real paper underneath.
 - Reflections come from a studio environment built in code: soft boxes in a dark room, so there's no HDR image to download. The recipe and what went wrong are in the `threejs-desk-objects` project skill.
 - Every 3D object has a plain button or link behind it for the keyboard and screen readers, and reduced motion stops the physics and the spin.
@@ -223,8 +256,8 @@ So they don't come back by accident:
 - `ink.ts` runs those filters once into a canvas and makes the real text transparent, so it can still be selected and read aloud. Each filter is copied with its lengths scaled to the canvas's pixels, so the grain matches the live version. The canvas is drawn again after a pinch settles at a new scale or the window or font size changes. Browsers without canvas filters, and high contrast mode, keep the live text.
 - Why: live on the text, the filters ran again whenever the browser redrew that part of the sheet. On phones that meant every pan frame while the name was on screen, so panning lagged, badly in Fennec and mildly in Chrome on Android. GitHub issue #17.
 - Each 3D object has a still picture of itself at rest in `src/assets/objects/stills/`, with its box in `src/data/desk-stills.json`, in rem from the object's place. The page shows the picture until the live canvas has drawn, and keeps it without WebGL. In development each object registers a hook (`still.ts`), and `node scratch/stills/make-stills.mjs` calls the hooks from headless Chrome and writes both files. If a dev server is already running, pass its address as `DEV_URL=http://localhost:<port>`.
-- Each 3D object is a main file in `src/scripts/objects/` and a folder of its built parts beside it, such as the music player's geometry and disc art or the ID card's strap. They all run on `desk-object.ts`. The objects that can be thrown share `view-box.ts` (the canvas box that follows the object), `drag.ts` (pick up, carry, throw) and `glide.ts` (the slide after a throw). `scripts/canvas/desk-objects.ts` loads them on the home page.
-- The home page's inline scripts are in `components/canvas/opening/`, one per job, each placed where it has to run: the paper cover in the head, the composition at the top of `<main>`, the cover lift after the name, the sheet fit at the end of the sheet, and the return to the visitor's spot after `<main>`.
+- Each 3D object is a main file in `src/scripts/objects/` for its behaviour and a folder beside it for what's built once: `id-card/` has the clip, the strap mesh and the lanyard's physics, `music-player/` the model, its screen and the disc art, `coffee-mug/` the turned body, the foam shader and the paper under it, and `figma-badge/` the logo reader and the body and enamel. They all run on `desk-object.ts`, with shared light, reflection rooms and shadows in `desk.ts`. The objects that can be thrown share `view-box.ts` (the canvas box that follows the object), `drag.ts` (pick up, carry, throw) and `glide.ts` (the slide after a throw). `scripts/canvas/desk-objects.ts` loads them on the home page and fetches their textures alongside the code, through `scripts/shared/images.ts`.
+- The home page's main script is `scripts/canvas/home.ts`. Its inline scripts are in `components/canvas/opening/`, one per job, each placed where it has to run: the paper cover in the head, the composition at the top of `<main>`, the cover lift after the name, the sheet fit at the end of the sheet, and the return to the visitor's spot after `<main>`.
 
 ### Planned, not built
 

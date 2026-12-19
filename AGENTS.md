@@ -6,6 +6,7 @@ The portfolio of Eklavya Nathani, a UI/UX designer. The site is one interactive 
 
 - `notes/DESIGN.md`: how the site looks, moves and reads, and every settled design decision. Read it before any UI work.
 - `notes/idea-board.md`: where the build stands, what's next, ideas, open questions, and how the code is built. Ideas on it aren't built until Eklavya asks.
+- `notes/portfolio-audit.md`: the 2026-12-19 portfolio, artwork, résumé and internship positioning audit (covers, tailored case study formats, credibility fixes and priority order). Read before case study, cover or layout work.
 - `README.md`: how to run the site and the folder structure.
 
 When something is settled, write it into the one file it belongs in and replace the old text. Don't add a second version beside it. When a design value changes, update `notes/DESIGN.md` and `src/styles/tokens.css` in the same session.

@@ -15,19 +15,19 @@
 
 import * as THREE from 'three';
 import { createDeskObject } from './desk-object';
-import { handleGeometry, random, turned } from './coffee-mug/geometry';
-import { blurredFill, loadImage, sheetCursor, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, type SheetView } from './desk';
+import { foamMaterial } from './coffee-mug/foam';
+import { handleGeometry, turned } from './coffee-mug/geometry';
+import { paperTexture as makePaper } from './coffee-mug/paper';
+import { addDeskLight, createStudios, NOT_OURS, sheetCursor, sheetReady, sunShadow, type SheetView } from './desk';
 import type { Impact } from '../canvas/physics';
-import { readLength, readNumber, readValue } from '../shared/tokens';
-import { CANVAS_NO_PAN, SHEET_PRESS_ORDER } from '../../config/canvas';
+import { loadImage } from '../shared/images';
+import { readLength, readValue, rootRem } from '../shared/tokens';
+import { SHEET_PRESS_ORDER } from '../../config/canvas';
 import { STUDIO_SIZE } from '../../config/desk-objects';
-import { ID_CARD_LIGHT } from '../../config/id-card';
 import {
   MUG_ANTIALIAS_BELOW,
   MUG_DRIFT,
   MUG_FILL_DEPTH,
-  MUG_FOAM_ROUGHNESS,
-  MUG_FOAM_SHAPE,
   MUG_STIR,
   MUG_FOV,
   MUG_GLAZE_ROUGHNESS,
@@ -43,10 +43,7 @@ import {
   MUG_METAL_STUDIO,
   MUG_PAN_QUIET,
   MUG_PROFILE,
-  MUG_RIM_SHADOW,
-  MUG_WALL_SHADE,
   MUG_RIPPLE,
-  MUG_SHADOW,
   MUG_SLEEP,
   MUG_SLOSH,
   MUG_IMPACT,
@@ -67,9 +64,6 @@ interface Options {
    */
   latte: string;
 }
-
-/** Presses and hovers over these belong to them, even where the mug is underneath. */
-const NOT_OURS = `${CANVAS_NO_PAN}, [data-card], dialog`;
 
 const rad = THREE.MathUtils.degToRad;
 const clamp = THREE.MathUtils.clamp;
@@ -116,22 +110,8 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
   });
   const { renderer, wake } = obj;
   const scene = new THREE.Scene();
-  const makeStudios = () => {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = readValue('--id-card-studio');
-    const glaze = studioEnvironment(pmrem, room, MUG_STUDIO, STUDIO_SIZE['coffee-mug']);
-    const metal = studioEnvironment(pmrem, readValue('--id-card-studio-metal'), MUG_METAL_STUDIO, STUDIO_SIZE['coffee-mug']);
-    pmrem.dispose();
-    return { glaze, metal };
-  };
-  let studios = makeStudios();
-  scene.environment = studios.glaze.texture;
   const camera = new THREE.PerspectiveCamera(MUG_FOV, 1, 1, 10);
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * ID_CARD_LIGHT.ambient));
-  const sun = new THREE.DirectionalLight(0xffffff, Math.PI * ID_CARD_LIGHT.sun);
-  const light = sunDirection();
-  sun.position.set(light.x, light.y, light.z);
-  scene.add(sun);
+  const light = addDeskLight(scene);
 
   // The side, as one run of points: up the outside, over the lip, and down the inside to just under
   // the coffee. It's split where the materials change, so each part is its own turned mesh.
@@ -166,8 +146,20 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
     color: new THREE.Color(readValue('--mug-gold')),
     metalness: 1,
     roughness: MUG_GOLD_ROUGHNESS,
-    envMap: studios.metal.texture,
   });
+  // The glaze reflects the card's dark room, and the gold band a brighter one of its own.
+  const restoreStudios = createStudios(
+    renderer,
+    {
+      glaze: { background: readValue('--id-card-studio'), panels: MUG_STUDIO, size: STUDIO_SIZE['coffee-mug'] },
+      metal: { background: readValue('--id-card-studio-metal'), panels: MUG_METAL_STUDIO, size: STUDIO_SIZE['coffee-mug'] },
+    },
+    (maps) => {
+      scene.environment = maps.glaze;
+      goldMaterial.envMap = maps.metal;
+      goldMaterial.needsUpdate = true;
+    },
+  );
   const amberMaterial = new THREE.MeshStandardMaterial({
     color: new THREE.Color(readValue('--mug-inner-glaze')),
     roughness: MUG_GLAZE_ROUGHNESS,
@@ -213,145 +205,13 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
   // The coffee. Its radius reaches a hair into the glaze, so when it tilts its edge stays hidden
   // inside the wall instead of opening a gap.
   const coffeeR = outerAt(coffeeZ) - wall + 1.5;
-  const sunDir = new THREE.Vector2(light.x, light.y);
-  // With the sun straight overhead the rim casts nowhere, so the rise is kept finite.
-  const sunRise = light.z / Math.max(sunDir.length(), 1e-3);
-  sunDir.normalize();
-  const shape = MUG_FOAM_SHAPE;
-  const uniforms = {
-    uSlope: { value: new THREE.Vector2() },
-    uDrift: { value: new THREE.Vector2() },
-    uSpin: { value: 0 },
-    uTwist: { value: 0 },
-    uRipples: { value: Array.from({ length: MUG_RIPPLE.count }, () => new THREE.Vector4(0, 0, 1e3, 0)) },
-    uRadius: { value: coffeeR },
-    uSun: { value: sunDir },
-    uSunRise: { value: sunRise },
-    uLip: { value: R - wall },
-    uLipAbove: { value: H - coffeeZ },
-  };
-  const art = new THREE.Texture(latteImage);
-  art.colorSpace = THREE.SRGBColorSpace;
-  art.needsUpdate = true;
-  const foam = new THREE.MeshStandardMaterial({ map: art });
-  const ripple = MUG_RIPPLE;
-  const f = (n: number) => n.toFixed(5);
-  const texel = 1 / latteImage.naturalWidth;
-  foam.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        uniform vec2 uSlope;
-        varying vec2 vSurface;`,
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        vSurface = position.xy;
-        transformed.z += dot(uSlope, position.xy);`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        uniform vec2 uSlope;
-        uniform vec2 uDrift;
-        uniform float uSpin;
-        uniform float uTwist;
-        uniform vec4 uRipples[${ripple.count}];
-        uniform float uRadius;
-        uniform vec2 uSun;
-        uniform float uSunRise;
-        uniform float uLip;
-        uniform float uLipAbove;
-        varying vec2 vSurface;
-        const float WAVE_K = ${f((Math.PI * 2) / ripple.wavelength)};
-        const float WAVE_AMP = ${f((ripple.slope * ripple.wavelength) / (Math.PI * 2))};
-        const float WAVE_W2 = ${f(ripple.width * ripple.width)};
-
-        // Every ripple: a short ring of waves running out from where it started and dying away.
-        // Adds its slope to g, and to flow how far it has pushed the milk out from its middle.
-        void ripples(vec2 p, inout vec2 g, inout vec2 flow) {
-          for (int i = 0; i < ${ripple.count}; i++) {
-            vec4 r = uRipples[i];
-            vec2 d = p - r.xy;
-            float dist = length(d);
-            vec2 dir = d / max(dist, 1e-3);
-            float x = dist - ${f(ripple.speed)} * r.z;
-            float env = exp(-x * x / WAVE_W2);
-            float a = r.w * WAVE_AMP * exp(-${f(ripple.fade)} * r.z) * smoothstep(0.0, ${f(ripple.wavelength)}, dist);
-            g += a * env * (WAVE_K * cos(WAVE_K * x) - sin(WAVE_K * x) * 2.0 * x / WAVE_W2) * dir;
-            flow += a * env * sin(WAVE_K * x) * ${f(ripple.flow)} * dir;
-          }
-        }
-
-        // Where the milk now at p started out. The milk moves as a liquid, not a sticker: the slosh
-        // carries the middle further than the edge, which the wall holds, and a stir turns the
-        // middle further than the edge too.
-        vec2 latteSource(vec2 p, vec2 flow) {
-          float r2 = dot(p, p) / (uRadius * uRadius);
-          float held = max(1.0 - r2, 0.0);
-          float a = -(uSpin + uTwist * held);
-          vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * p;
-          return q - uDrift * held - flow;
-        }`,
-      )
-      .replace(
-        '#include <map_fragment>',
-        `vec2 latteSlope = uSlope;
-        vec2 latteFlow = vec2(0.0);
-        ripples(vSurface, latteSlope, latteFlow);
-        vec2 latteUv = latteSource(vSurface, latteFlow) / (2.0 * uRadius) + 0.5;
-        vec4 latteArt = texture2D(map, latteUv);
-        // The baked colour is the coffee's own, unlit. Alpha is how white the foam is, from 0.5 up.
-        float latteMask = clamp(latteArt.a * 2.0 - 1.0, 0.0, 1.0);
-        diffuseColor.rgb = latteArt.rgb;
-        // The rim's shadow: follow the light back from here and see whether it clears the lip.
-        float mugAlong = dot(vSurface, uSun);
-        float mugExit = -mugAlong + sqrt(max(mugAlong * mugAlong - dot(vSurface, vSurface) + uLip * uLip, 0.0));
-        float mugRise = mugExit * uSunRise - (uLipAbove - dot(uSlope, vSurface));
-        float mugShade = 1.0 - smoothstep(-${f(MUG_RIM_SHADOW.soft)}, ${f(MUG_RIM_SHADOW.soft)}, mugRise);
-        diffuseColor.rgb *= 1.0 - ${f(MUG_RIM_SHADOW.strength)} * mugShade;
-        // The wall's soft shade, on the side towards the sun like the rim's shadow, where the wall
-        // stands between the coffee and the light. It fades round to nothing by the far side, and
-        // it's fixed to the glaze rather than the milk, so it stays put as the foam moves.
-        float wallR = max(length(vSurface), 1e-3);
-        float wallGap = clamp((uRadius - wallR) / ${f(MUG_WALL_SHADE.width)}, 0.0, 1.0);
-        float wallFacing = smoothstep(${f(MUG_WALL_SHADE.reach)}, 1.0, dot(vSurface / wallR, uSun));
-        diffuseColor.rgb *= 1.0 - ${f(MUG_WALL_SHADE.strength)} * wallFacing * (1.0 - wallGap) * (1.0 - wallGap);`,
-      )
-      .replace(
-        '#include <roughnessmap_fragment>',
-        `float roughnessFactor = mix(${f(MUG_FOAM_ROUGHNESS.brown)}, ${f(MUG_FOAM_ROUGHNESS.foam)}, latteMask);`,
-      )
-      .replace(
-        '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>
-        // The surface's shape, in px: a slight dome, the white foam standing a hair above the brown,
-        // and the meniscus, where the coffee curves up to meet the glaze. The camera looks straight
-        // down without turning, so view space is world space.
-        {
-          vec2 p = vSurface;
-          float r = max(length(p), 1e-3);
-          vec2 g = latteSlope;
-          g += -2.0 * ${f(shape.dome)} * p / (uRadius * uRadius);
-          g += ${f(shape.meniscus)} / ${f(shape.meniscusWidth)} * exp(-(uRadius - r) / ${f(shape.meniscusWidth)}) * p / r;
-          float mx = 2.0 * (texture2D(map, latteUv + vec2(${f(texel)}, 0.0)).a - texture2D(map, latteUv - vec2(${f(texel)}, 0.0)).a);
-          float my = 2.0 * (texture2D(map, latteUv + vec2(0.0, ${f(texel)})).a - texture2D(map, latteUv - vec2(0.0, ${f(texel)})).a);
-          g += ${f(shape.lift)} * vec2(mx, my) / (2.0 * ${f(texel)} * 2.0 * uRadius);
-          normal = normalize(vec3(-g, 1.0));
-        }`,
-      );
-  };
+  const { material: foam, uniforms } = foamMaterial({ latte: latteImage, radius: coffeeR, sun: light, lip: R - wall, lipAbove: H - coffeeZ });
   const coffee = new THREE.Mesh(new THREE.CircleGeometry(coffeeR, 96), foam);
   coffee.position.z = coffeeZ;
   scene.add(coffee);
 
-  // The mug's shadow and the old ring stain, drawn once into one texture on the paper. The shadow
-  // is the sheet's one shadow, cast from every height of the mug, so the top of the wall casts
-  // furthest and softest.
+  // The mug's shadow and the old ring stain, drawn once into one texture on the paper
+  // (coffee-mug/paper.ts).
   const stainAt = {
     x: Math.sin(rad(MUG_STAIN.bearing)) * R * MUG_STAIN.distance,
     y: Math.cos(rad(MUG_STAIN.bearing)) * R * MUG_STAIN.distance,
@@ -364,102 +224,11 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
   };
   // A square centred on the mug, so the camera sits straight over it and no side of the wall shows.
   const half = Math.ceil(Math.max(handleOut + castFar(hTop), R + castFar(H), Math.hypot(stainAt.x, stainAt.y) + stainR + 4) + 8);
-  const paperTexture = (() => {
-    const scale = 2;
-    const size = half * 2 * scale;
-    const make = (k: number) => {
-      const c = document.createElement('canvas');
-      c.width = c.height = half * 2 * k;
-      const ctx = c.getContext('2d', { willReadFrequently: k !== scale })!;
-      ctx.setTransform(k, 0, 0, k, half * k, half * k);
-      return [c, ctx] as const;
-    };
-    const [out, ctx] = make(scale);
-
-    // The stain: a thin ring darker at its edge, where the coffee dried, uneven all round.
-    const rand = random(MUG_STAIN.seed);
-    const stain = readValue('--mug-stain');
-    const phase = [rand() * 6.3, rand() * 6.3, rand() * 6.3];
-    const wander = (a: number) => 1 + MUG_STAIN.wobble * (Math.sin(3 * a + phase[0]) + 0.5 * Math.sin(7 * a + phase[1]) + 0.25 * Math.sin(13 * a + phase[2]));
-    const sx = stainAt.x;
-    const sy = -stainAt.y;
-    ctx.fillStyle = stain;
-    ctx.globalAlpha = readNumber('--mug-stain-fill-opacity');
-    ctx.beginPath();
-    for (let i = 0; i <= 180; i++) {
-      const a = (i / 180) * Math.PI * 2;
-      const r = stainR * wander(a);
-      ctx.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
-    }
-    ctx.fill();
-    const edge = readNumber('--mug-stain-edge-opacity');
-    ctx.strokeStyle = stain;
-    ctx.lineCap = 'round';
-    const steps = 240;
-    const gapAt = rand() * Math.PI * 2;
-    for (let i = 0; i < steps; i++) {
-      const a0 = (i / steps) * Math.PI * 2;
-      const a1 = ((i + 1) / steps) * Math.PI * 2;
-      // One stretch of the ring is fainter, where the foot sat a little lighter.
-      const toGap = Math.abs(Math.atan2(Math.sin(a0 - gapAt), Math.cos(a0 - gapAt)));
-      const strength = 1 - (1 - MUG_STAIN.gap) * Math.exp(-((toGap / 0.7) ** 2));
-      ctx.globalAlpha = edge * strength * (0.75 + 0.25 * Math.sin(a0 * 23 + phase[1]));
-      ctx.lineWidth = 0.9 + 0.7 * (0.5 + 0.5 * Math.sin(a0 * 11 + phase[2]));
-      ctx.beginPath();
-      ctx.moveTo(sx + Math.cos(a0) * stainR * wander(a0), sy + Math.sin(a0) * stainR * wander(a0));
-      ctx.lineTo(sx + Math.cos(a1) * stainR * wander(a1), sy + Math.sin(a1) * stainR * wander(a1));
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-
-    // The shadow. Each height of the mug is cast along the sun as a blurred shape in white on black,
-    // kept with "lighten" so overlapping heights take the darkest shadow rather than adding up.
-    // That coverage then becomes the shadow's alpha.
-    // The shadow is soft all over, so it's drawn at half the resolution and scaled up.
-    const castScale = scale / 2;
-    const castSize = half * 2 * castScale;
-    const [cast, cc] = make(castScale);
-    cc.fillStyle = 'black';
-    cc.fillRect(-half, -half, half * 2, half * 2);
-    cc.globalCompositeOperation = 'lighten';
-    const grey = (v: number) => `rgb(${v * 255} ${v * 255} ${v * 255})`;
-    blurredFill(cc, grey(MUG_SHADOW.ambient), D * MUG_SHADOW.ambientBlur, castScale, () => cc.arc(0, 0, footR * 1.15, 0, Math.PI * 2));
-    for (let i = 0; i <= MUG_SHADOW.steps; i++) {
-      const z = (i / MUG_SHADOW.steps) * H;
-      const r = outerAt(Math.min(z, lipZ));
-      const c = sunShadow(z);
-      blurredFill(cc, 'white', c.blur / 2, castScale, () => cc.arc(c.x, c.y, r, 0, Math.PI * 2));
-    }
-    const turn = rad(MUG_HANDLE_BEARING);
-    const p = new THREE.Vector3();
-    const handleR = (handleHalfWidth + handleHalfDepth) / 2;
-    for (let i = 0; i <= MUG_SHADOW.handleSteps; i++) {
-      handleCurve.getPoint(i / MUG_SHADOW.handleSteps, p);
-      const c = sunShadow(p.z);
-      const x = p.x * Math.cos(turn) + c.x;
-      const y = -p.x * Math.sin(turn) + c.y;
-      blurredFill(cc, 'white', c.blur / 2, castScale, () => cc.arc(x, y, handleR, 0, Math.PI * 2));
-    }
-    const pixels = cc.getImageData(0, 0, castSize, castSize);
-    const d = pixels.data;
-    for (let i = 0; i < d.length; i += 4) {
-      d[i + 3] = d[i];
-      d[i] = d[i + 1] = d[i + 2] = 0;
-    }
-    cc.setTransform(1, 0, 0, 1, 0, 0);
-    cc.globalCompositeOperation = 'copy';
-    cc.putImageData(pixels, 0, 0);
-    cc.globalCompositeOperation = 'source-in';
-    cc.fillStyle = readValue('--shadow-color');
-    cc.fillRect(0, 0, castSize, castSize);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(cast, 0, 0, size, size);
-
-    const texture = new THREE.CanvasTexture(out);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
-  })();
-  const paper = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), new THREE.MeshBasicMaterial({ map: paperTexture, transparent: true, depthWrite: false }));
+  const paperTexture = makePaper({ half, D, H, footR, lipZ, outerAt, handleCurve, handleHalfWidth, handleHalfDepth, stainAt, stainR });
+  const paper = new THREE.Mesh(
+    new THREE.PlaneGeometry(half * 2, half * 2),
+    new THREE.MeshBasicMaterial({ map: paperTexture, transparent: true, depthWrite: false }),
+  );
   paper.position.z = 0.05;
   paper.renderOrder = -1;
   scene.add(paper);
@@ -468,7 +237,7 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
   let k = 1;
   const measure = () => (k = readLength('--mug-diameter') / D || 1);
   measure();
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const rem = rootRem();
   const at = { x: options.place.x * rem, y: -options.place.y * rem };
   for (const o of [mug, coffee, paper]) o.position.set(at.x, at.y, o.position.z);
 
@@ -477,10 +246,11 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
   function frameView() {
     const side = half * 2 * k;
     const r = Math.min(obj.ratio(), obj.maxBuffer / side, Math.sqrt(obj.maxBufferPixels) / side);
+    const buffer = Math.round(side * r);
     canvas.style.width = canvas.style.height = `${side}px`;
     canvas.style.transform = `translate(${(at.x - half) * k}px, ${(-at.y - half) * k}px)`;
     renderer.setPixelRatio(1);
-    renderer.setSize(Math.round(side * r), Math.round(side * r), false);
+    renderer.setSize(buffer, buffer, false);
     obj.resetBox();
     camera.aspect = 1;
     const distance = half / Math.tan(rad(MUG_FOV / 2));
@@ -698,20 +468,14 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
     wake();
   });
 
+  // Only a change of font size resizes the mug. The observer also reports once when it starts and
+  // on every window resize, and remaking the buffer then would clear it and draw it again for
+  // nothing, since setting a canvas's size reallocates it even when the size is the same.
   new ResizeObserver(() => {
+    const was = k;
     measure();
-    obj.remake();
+    if (k !== was) obj.remake();
   }).observe(document.documentElement);
-
-  // A lost graphics context comes back with the studio reflections blank, so they're drawn again.
-  const restoreStudios = () => {
-    studios.glaze.dispose();
-    studios.metal.dispose();
-    studios = makeStudios();
-    scene.environment = studios.glaze.texture;
-    goldMaterial.envMap = studios.metal.texture;
-    goldMaterial.needsUpdate = true;
-  };
 
   frameView();
   await renderer.compileAsync(scene, camera);

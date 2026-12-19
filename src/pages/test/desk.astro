@@ -116,7 +116,18 @@ const scales = { desktop: CANVAS_SCALE, phone: OPENING_FIT.minScale };
   };
   place();
   addEventListener('resize', place);
-  const view = { viewport, sheet, state: () => ({ x: pan.x, y: pan.y, scale }), onChange: (f: () => void) => listeners.push(f) };
+  const view = {
+    viewport,
+    sheet,
+    state: () => ({ x: pan.x, y: pan.y, scale }),
+    onChange: (f: () => void) => {
+      listeners.push(f);
+      return () => {
+        const i = listeners.indexOf(f);
+        if (i >= 0) listeners.splice(i, 1);
+      };
+    },
+  };
 
   const cards = createCards(sheet, { state: () => ({ scale }), pointerCount: () => 0, dropPointer: () => {} }, 'desk-test-cards');
   createResumeView(cards);
