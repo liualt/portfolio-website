@@ -1,6 +1,6 @@
 # Portfolio and internship positioning audit (2026-12-19)
 
-A full audit of the live site, the project artwork, the résumé PDF and the Indian remote UI/UX internship market research (`Remote UI UX internships India.md`, 2026-12-14). Read this alongside `notes/idea-board.md` before building new case studies, changing the home layout or deciding which work goes on the canvas.
+A full audit of the live site, the project artwork, the résumé PDF and Eklavya's external Indian remote UI/UX internship market research notes (`Remote UI UX internships India.md`, 2026-12-14, outside this repo). Read this alongside `notes/idea-board.md` before building new case studies, changing the home layout or deciding which work goes on the canvas.
 
 Nothing here is built until Eklavya asks. When a decision is settled, move the design rule to `notes/DESIGN.md` and check off the item below.
 
@@ -15,8 +15,8 @@ The gap is proof after the first five seconds:
 - No email address shows on the home page.
 - Eklavya's strongest product-design evidence is in `public/Eklavya-Nathani-Resume.pdf` and missing from the portfolio:
   - **FFCSinator (Oct 2026 to Present, Figma + React):** 20+ pull requests, accessibility and UX changes served to a peak of 40,000+ users. Not on the site at all.
-  - **Wivme (VIT TBI UI/UX Intern, Sept 2024 to Jan 2025):** real startup MVP internship (15+ screens, 0 to 1 in 4 weeks), currently demoted to a gallery viewer instead of a case study.
-  - **Confirmed hackathon wins:** SIH 2026 National Round Qualifier, Hexathon 2026 Best Freshers (Lume), Innohack 2.0 Winner (Vivaad Radar) and Equinox 2026 Winner. Only "24-hour hackathon" shows, in Lume's small caption.
+  - **Wivme (VIT TBI UI/UX Intern, Sept 2024 to Jan 2025):** real startup MVP internship (15+ screens, visual identity and colour palette shipped in 4 weeks), currently demoted to a gallery viewer instead of a case study.
+  - **Confirmed hackathon achievements:** SIH 2026 National Round Qualifier, Hexathon 2026 Best Freshers (Lume), Innohack 2.0 Winner (Vivaad Radar) and Equinox 2026 Winner. Only "24-hour hackathon" shows, in Lume's small caption.
 
 ## Market context (India remote UI/UX internships)
 
@@ -83,7 +83,7 @@ Avoid forcing every project into the same bootcamp template (personas, empathy m
 Match each project's format to how it was actually built:
 
 1. **FFCSinator (Design-Engineer / Shipped Scale):** the problem at 40,000+ user scale during VIT FFCS registration, before/after UX and accessibility fixes, 2 to 3 concrete PRs where design met React constraints and edge cases, and links to the live app and GitHub.
-2. **Wivme (0 to 1 Startup MVP Sprint):** the 4-week VIT TBI constraint, dark and lime visual direction, deep dive on the bite-sized audio plus synced transcript flow (with loading, paused and long-title edge states), and a short honest section on what Eklavya would improve now.
+2. **Wivme (0 to 1 Startup MVP):** the VIT TBI internship constraints, dark and lime visual identity shipped in 4 weeks, deep dive on the bite-sized audio plus synced transcript flow (with loading, paused and long-title edge states), and a short honest section on what Eklavya would improve now.
 3. **Lume (24-Hour Hackathon Craft):** the Hexathon 2026 constraint, the unified books-and-movies hook, one deep interaction decision (the film/book switcher as a short silent loop, plus one rejected navigation layout and why it was cut), and final annotated screens.
 4. **Udemy redesign (Focused Product Teardown, if kept):** do not invent user interviews. Frame honestly as a product critique: 3 concrete friction points in Udemy's mobile app, side-by-side before and after, explicit trade-offs (why Study Sessions sits on Home), and a prototype link at the end.
 5. **Plenova (Visual and Packaging Showcase):** keep short and visual rather than a long UX essay, or move it to the full-screen viewer so the three headline case studies are 100% product design (FFCSinator, Wivme, Lume).

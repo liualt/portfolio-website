@@ -6,7 +6,7 @@ Points marked "(guideline)" come from Vercel's Web Interface Guidelines.
 
 ## Where it stands
 
-Last updated 2026-12-02.
+Last updated 2026-12-19.
 
 - The site is the canvas at `/` and the case studies. Simple view was removed on 2026-11-26.
 - On the canvas: the paper sheet, the inked name block, the intro, panning with momentum, arrow keys, Home, touch pinch and position restore. The two work sections with Eklavya's images, picking up and dropping, the full-screen view for works that aren't case studies, and the view transition into and out of case studies. The ID card, the coffee mug, the Figma badge, the résumé, the Résumé and LinkedIn slips, and the pen arrows to the work.
@@ -67,7 +67,7 @@ An outside review of the site and the work, checked against the home page on 202
 
 ### Where this plan departs from the review
 
-- The review suggests a coded interactive slice inside a case study, pitched as "I designed this and coded a working interactive slice". Claude writes the site's code, so a recruiter would be told something untrue. A coded demo is fine if the case study says how it was built.
+- The review suggests a coded interactive slice inside a case study, pitched as "I designed this and coded a working interactive slice". Eklavya doesn't write the site's code himself, so a recruiter would be told something untrue. A coded demo is fine if the case study stays honest about what he built directly.
 - Hooks such as "24-hour hackathon winner" are facts. Only exact, confirmed win names go on the site.
 - The slips aren't against the filled-pill rule. They're paper objects, a deliberate choice. They go because of the duplicate résumé and because a plain link row has room for Email.
 
@@ -132,7 +132,7 @@ Eklavya likes it. Not on the canvas for now.
 
 Eklavya wants the desk objects to look and move like real objects, so the ID card, the coffee mug, the Figma badge and the music player (now only on `/test/desk`) are live 3D in three.js. Nothing needs modelling software: the shapes are rounded boxes and extruded outlines built in code.
 - Each object gets its own small transparent WebGL canvas inside the sheet, so it pans with the sheet, and prints dragged over it stack the normal way. They show as saved still pictures first, and the live canvases fade in over them after the opening.
-- three.js loads after the prints have decoded, so the opening doesn't wait for it. Each canvas draws only while something moves and stops when it's off screen.
+- three.js loads after the page finishes loading and the opening has landed, mounting the objects one by one during idle while the sheet is still (or at once if someone reaches for one). Each canvas draws only while something moves and stops when it's off screen.
 - Light comes from one direction for every object, the same top left the lifted prints' shadow implies. Shadows fall on a transparent shadow-only floor, so they darken the real paper underneath.
 - Reflections come from a studio environment built in code: soft boxes in a dark room, so there's no HDR image to download. The recipe and what went wrong are in the `threejs-desk-objects` project skill.
 - Every 3D object has a plain button or link behind it for the keyboard and screen readers, and reduced motion stops the physics and the spin.
