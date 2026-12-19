@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { Spring } from '../canvas/spring';
 import { createDeskObject } from './desk-object';
 import { buildClip, cardStudio } from './id-card/parts';
+import { createLanyard } from './id-card/lanyard';
 import { createStrap } from './id-card/strap';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
@@ -25,7 +26,7 @@ import { bounceOffEdges, capSpeed, mugCircles, sheetArea, within } from './glide
 import { addDeskLight, createStudios, onSheetResize, roundedOutline, roundedRect, shadowMesh, sheetReady, sunShadow, TurningShadow, wrap, type SheetView } from './desk';
 import { loadImage } from '../shared/images';
 import { readLength, readNumber, readValue, rootRem, type Shadow } from '../shared/tokens';
-import { impact, mugSolid, pushBoxOffCircle, pushCircleOffCircle } from '../canvas/physics';
+import { impact, mugSolid, pushBoxOffCircle } from '../canvas/physics';
 import { SHEET_PRESS_ORDER } from '../../config/canvas';
 import {
   ID_CARD_ANTIALIAS_BELOW,
@@ -60,18 +61,9 @@ import {
   ID_CARD_THROW_SPIN,
   ID_CARD_VIEW_BLOCK,
   ID_CARD_VIEW_SPARE,
-  LANYARD_GRIP,
-  LANYARD_ITERATIONS,
   LANYARD_KEEP,
-  LANYARD_LENGTH,
-  LANYARD_MAX_TURN,
-  LANYARD_POINTS,
   LANYARD_RESETTLE_STEPS,
   LANYARD_SETTLE_STEPS,
-  LANYARD_SLACK,
-  LANYARD_SPREAD,
-  LANYARD_SPREAD_STRENGTH,
-  LANYARD_SPRING_BACK,
 } from '../../config/id-card';
 
 interface Options {
@@ -353,128 +345,27 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
   };
 
   // The strap. Both ends are sewn into the crimp, one over the other, and the rest lies in a
-  // loose loop beside the card.
-  const n = LANYARD_POINTS;
-  const px = new Float32Array(n);
-  const py = new Float32Array(n);
-  const ox = new Float32Array(n);
-  const oy = new Float32Array(n);
-  const endOffset = ribbonW * 0.06;
+  // loose loop beside the card (id-card/lanyard.ts).
   const endTop = crimpY + crimpH / 2;
-  const totalLength = cardH * LANYARD_LENGTH;
-  const segment = totalLength / (n - 1);
+  const lanyard = createLanyard({ toWorld, cardH, ribbonW, endTop, sheet: box, mug });
+  const { n, shownX, shownY } = lanyard;
   // Room the canvas leaves round the card's middle: its turned corners and clip at the lifted size,
   // plus the further of its two shadows. And round each point of strap: its width.
   cardRoom = (Math.hypot(cardW, fitH) / 2 + Math.max(contactShadow.reach, liftedShadow.reach)) * Math.max(liftScale, 1);
   strapRoom = ribbonW;
-
-  /**
-   * The shape the strap is dropped in: out of the crimp, up and round to the left in a wide loop,
-   * crossing itself once on the way back the way a put-down lanyard does. Given in card heights
-   * from the crimp, with the card's up as up. It's scaled until it's exactly the strap's length.
-   */
-  const dropShape: [number, number][] = [
-    [-0.02, 0.12],
-    [-0.12, 0.42],
-    [-0.42, 0.66],
-    [-0.9, 0.7],
-    [-1.35, 0.5],
-    [-1.55, 0.12],
-    [-1.4, -0.24],
-    [-1.0, -0.36],
-    [-0.62, -0.18],
-    [-0.42, 0.18],
-    [-0.18, 0.46],
-    [0.1, 0.5],
-    [0.2, 0.28],
-    [0.02, 0.12],
-  ];
-  {
-    const a = toWorld(-endOffset, endTop);
-    const b = toWorld(endOffset, endTop);
-    const pathAt = (k: number) => {
-      const points = [new THREE.Vector3(a.x, a.y, 0)];
-      for (const [sx, sy] of dropShape) {
-        const w = toWorld(sx * cardH * k, endTop + sy * cardH * k);
-        points.push(new THREE.Vector3(w.x, w.y, 0));
-      }
-      points.push(new THREE.Vector3(b.x, b.y, 0));
-      return new THREE.CatmullRomCurve3(points, false, 'centripetal');
-    };
-    // Grow or shrink the shape until its length matches the strap's.
-    let lo = 0.2;
-    let hi = 4;
-    for (let i = 0; i < 30; i++) {
-      const mid = (lo + hi) / 2;
-      if (pathAt(mid).getLength() < totalLength) lo = mid;
-      else hi = mid;
-    }
-    const path = pathAt((lo + hi) / 2);
-    for (let i = 0; i < n; i++) {
-      const p = path.getPointAt(i / (n - 1));
-      px[i] = p.x;
-      py[i] = p.y;
-    }
-  }
-  ox.set(px);
-  oy.set(py);
-
-  /** Keep a point of strap on the sheet, so it's never cut off at its edge. */
-  const keepOnSheet = (i: number) => {
-    const m = ribbonW * 0.6;
-    px[i] = within(px[i], m, box.sheetW - m);
-    py[i] = within(py[i], -box.sheetH + m, -m);
-  };
-
-  /**
-   * Keep a point of strap out of the mug. Its last position moves with it, so the push doesn't
-   * turn into speed and set the strap trembling against the mug.
-   */
-  const keepOffMug = (i: number) => {
-    for (const m of mug) {
-      const p = pushCircleOffCircle(px[i], py[i], ribbonW / 2, m);
-      if (!p) continue;
-      px[i] += p.nx * p.depth;
-      py[i] += p.ny * p.depth;
-      ox[i] += p.nx * p.depth;
-      oy[i] += p.ny * p.depth;
-    }
-  };
-
-  // The first two points of each strand are fixed to the crimp, so both leave it straight up the
-  // card, the way they're sewn in.
-  const pins: [number, number, number][] = [
-    [0, -endOffset, endTop],
-    [1, -endOffset, endTop + segment],
-    [n - 2, endOffset, endTop + segment],
-    [n - 1, endOffset, endTop],
-  ];
-  const pinEnds = () => {
-    for (const [i, lx, ly] of pins) {
-      const w = toWorld(lx, ly);
-      px[i] = ox[i] = w.x;
-      py[i] = oy[i] = w.y;
-    }
-  };
-  pinEnds();
 
   // The physics steps 60 times a second, but a 120 Hz screen draws twice as often. What's drawn is
   // the card and strap part way from where they were before the last step to where they are now,
   // so they move on every frame instead of in 60 Hz jumps. That trails by up to a step, so a card
   // in the hand is drawn under the pointer instead, where any lag would show.
   const before = { x: card.x, y: card.y, angle: card.angle };
-  const beforeX = Float32Array.from(px);
-  const beforeY = Float32Array.from(py);
   const shown = { ...before };
-  const shownX = Float32Array.from(px);
-  const shownY = Float32Array.from(py);
   /** Remember the card and strap as they are, before a step moves them. */
   const remember = () => {
     before.x = card.x;
     before.y = card.y;
     before.angle = card.angle;
-    beforeX.set(px);
-    beforeY.set(py);
+    lanyard.remember();
   };
   /** Work out what to draw, `t` of the way from before the last step to now. */
   const blend = (t: number) => {
@@ -493,16 +384,7 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
       // Drawn under the pointer, it still can't go into the mug.
       pushCardOffMug(shown, false);
     }
-    for (let i = 2; i < n - 2; i++) {
-      shownX[i] = beforeX[i] + (px[i] - beforeX[i]) * t;
-      shownY[i] = beforeY[i] + (py[i] - beforeY[i]) * t;
-    }
-    // The sewn ends follow the card as it's drawn, so the strap never comes away from the crimp.
-    for (const [i, lx, ly] of pins) {
-      const w = toWorld(lx, ly, shown);
-      shownX[i] = w.x;
-      shownY[i] = w.y;
-    }
+    lanyard.blend(t, shown);
   };
 
   const strap = createStrap(scene, { n, ribbonW, strapImage, texture: imageTexture });
@@ -622,19 +504,8 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
   const STEP = 1 / ID_CARD_STEPS_PER_SECOND;
   let carry = 0;
   const maxSpin = ID_CARD_MAX_SPIN * Math.PI * 2;
-  const maxBend = Math.sin(rad(LANYARD_MAX_TURN) / 2);
-  const spreadMin = ribbonW * LANYARD_SPREAD;
   let releasedAt = 0;
   let stillFor = 0;
-  // How freely each point of strap moves when it's pulled back into shape, set at the start of each
-  // pass by setWeights: the held point and the sewn ends not at all, unless a held strap is dragging
-  // the card by its ends, when they give half way.
-  const weights = new Float32Array(n);
-  const setWeights = (held: number, ends: number) => {
-    weights.fill(1);
-    weights[0] = weights[1] = weights[n - 2] = weights[n - 1] = ends;
-    if (held >= 0) weights[held] = 0;
-  };
 
   /**
    * Hold the point (lx, ly) on the card, as it's drawn now, at (tx, ty). A card held off-centre
@@ -702,148 +573,31 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
       } else if (held < 0) moved = slideCard();
     }
 
-    // The strap: each point carries on with most of its last move, then the strap is pulled back
-    // into shape. That little momentum is what lets it whip behind a thrown card and then lie still.
-    const keep = settling || obj.reduced() ? 0 : LANYARD_KEEP;
+    // The strap carries on with most of its last move, then it's pulled back into shape.
     const pulled = !settling && (!!grab || !!(card.vx || card.vy || card.spin));
-    for (let i = 2; i < n - 2; i++) {
-      let vx = (px[i] - ox[i]) * keep;
-      let vy = (py[i] - oy[i]) * keep;
-      if (!pulled && Math.abs(vx) + Math.abs(vy) < LANYARD_GRIP) vx = vy = 0;
-      ox[i] = px[i];
-      oy[i] = py[i];
-      px[i] += vx;
-      py[i] += vy;
-    }
-    if (held > 0) {
-      px[held] = ox[held] = drag.pointer.x + grab!.dx;
-      py[held] = oy[held] = drag.pointer.y + grab!.dy;
-    }
-    // A held strap can drag its ends, and the card with them. Otherwise the card leads them.
-    setWeights(held, held > 0 ? 0.5 : 0);
-    pinEnds();
-    const e0x = (px[0] + px[n - 1]) / 2;
-    const e0y = (py[0] + py[n - 1]) / 2;
-    const pull = (a: number, b: number, length: number, shorter: boolean, longer: boolean, k = 1) => {
-      const dx = px[b] - px[a];
-      const dy = py[b] - py[a];
-      const d = Math.hypot(dx, dy) || 0.0001;
-      if ((d < length && !shorter) || (d > length && !longer)) return;
-      const wa = weights[a];
-      const wb = weights[b];
-      if (wa + wb === 0) return;
-      const f = ((d - length) / d / (wa + wb)) * k;
-      px[a] += dx * f * wa;
-      py[a] += dy * f * wa;
-      px[b] -= dx * f * wb;
-      py[b] -= dy * f * wb;
-    };
-    for (let it = 0; it < LANYARD_ITERATIONS; it++) {
-      // Tape doesn't stretch, resists bending, and the strands don't fold onto each other.
-      for (let i = 0; i < n - 1; i++) {
-        pull(i, i + 1, segment, false, true);
-        pull(i, i + 1, segment * LANYARD_SLACK, true, false);
-      }
-      for (let i = 0; i < n - 2; i++) unbend(i);
-      // Only while it's being pulled. Left alone, the friction of the paper holds a loop where it lies.
-      if (pulled && it === 0) for (let i = 2; i < n - 2; i++) springBack(i);
-      if (spreadMin > 0) for (let i = 3; i < n / 2 - 1; i++) pull(i, n - 1 - i, spreadMin, true, false, LANYARD_SPREAD_STRENGTH);
-      for (let i = 2; i < n - 2; i++) keepOnSheet(i);
-      if (mugSolid()) for (let i = 2; i < n - 2; i++) keepOffMug(i);
-    }
+    lanyard.coast(settling || obj.reduced() ? 0 : LANYARD_KEEP, pulled);
+    if (held > 0) lanyard.hold(held, drag.pointer.x + grab!.dx, drag.pointer.y + grab!.dy);
+    const ends = lanyard.relax(held, pulled);
 
     if (held > 0 && !settling) {
       // Where the strap has dragged its ends is where the crimp is pulled to. The card hangs off the
       // crimp like off a hand, so a pull from the side turns it to follow.
-      const mx = (px[0] + px[n - 1]) / 2;
-      const my = (py[0] + py[n - 1]) / 2;
-      if (Math.hypot(mx - e0x, my - e0y) > 0.01) {
+      const dragged = Math.hypot(ends.x, ends.y);
+      if (dragged > 0.01) {
         const crimpAt = toWorld(0, endTop);
-        holdCard(0, endTop, crimpAt.x + (mx - e0x), crimpAt.y + (my - e0y));
-        moved = Math.max(moved, Math.hypot(mx - e0x, my - e0y));
+        holdCard(0, endTop, crimpAt.x + ends.x, crimpAt.y + ends.y);
+        moved = Math.max(moved, dragged);
       } else {
         card.vx = card.vy = card.spin = 0;
       }
     }
-    pinEnds();
-    // A few passes can't always undo a fast pull, so finally each point is drawn in to at most a
-    // segment from its neighbour, from each end towards the held point or the middle. Tape doesn't stretch.
-    setWeights(held, 0);
-    for (let i = 0; i < n - 2; i++) unbend(i);
-    const meet = held > 0 ? held : n >> 1;
-    for (let i = 2; i < meet; i++) tether(i, i - 1);
-    for (let i = n - 3; i > meet; i--) tether(i, i + 1);
-    // The point where the two sweeps meet is drawn in from both sides. If that's the held point, the
-    // strap has reached as far as it goes, because the card is stuck at the sheet's edge or the hand
-    // moved faster than it could follow. The held point lags behind the hand rather than stretch it.
-    for (let pass = 0; pass < 2; pass++) {
-      tether(meet, meet - 1);
-      tether(meet, meet + 1);
-    }
-    // The sweep can pull a point back into the mug. Better a strap a touch stretched than one through it.
-    if (mugSolid()) for (let i = 2; i < n - 2; i++) keepOffMug(i);
-    if (held > 0) {
-      ox[held] = px[held];
-      oy[held] = py[held];
-    }
-    let strap = 0;
-    for (let i = 2; i < n - 2; i++) strap = Math.max(strap, Math.abs(px[i] - ox[i]) + Math.abs(py[i] - oy[i]));
-    return Math.max(moved, strap);
+    return Math.max(moved, lanyard.finish(held));
   }
-
-  /**
-   * Straighten the strap at point i + 1 if it turns sharper than it can. The middle point moves
-   * towards the line between its neighbours and they move a little the other way, which keeps the
-   * strap where it was overall.
-   */
-  const unbend = (i: number) => {
-    const a = i;
-    const m = i + 1;
-    const b = i + 2;
-    const cx = (px[a] + px[b]) / 2;
-    const cy = (py[a] + py[b]) / 2;
-    const hx = px[m] - cx;
-    const hy = py[m] - cy;
-    const h = Math.hypot(hx, hy);
-    const side = (Math.hypot(px[m] - px[a], py[m] - py[a]) + Math.hypot(px[b] - px[m], py[b] - py[m])) / 2;
-    const most = side * maxBend;
-    if (h <= most) return;
-    const wa = weights[a];
-    const wm = weights[m];
-    const wb = weights[b];
-    const total = wa + wm * 2 + wb;
-    if (!total) return;
-    const f = (1 - most / h) / total;
-    px[m] -= hx * f * wm * 2;
-    py[m] -= hy * f * wm * 2;
-    px[a] += hx * f * wa;
-    py[a] += hy * f * wa;
-    px[b] += hx * f * wb;
-    py[b] += hy * f * wb;
-  };
-
-  /** Move point i a little towards the line between its neighbours. */
-  const springBack = (i: number) => {
-    if (!weights[i]) return;
-    px[i] += ((px[i - 1] + px[i + 1]) / 2 - px[i]) * LANYARD_SPRING_BACK;
-    py[i] += ((py[i - 1] + py[i + 1]) / 2 - py[i]) * LANYARD_SPRING_BACK;
-  };
-
-  /** Draw point i in to at most a segment from point j. */
-  const tether = (i: number, j: number) => {
-    const dx = px[i] - px[j];
-    const dy = py[i] - py[j];
-    const d = Math.hypot(dx, dy);
-    if (d <= segment) return;
-    px[i] = px[j] + (dx / d) * segment;
-    py[i] = py[j] + (dy / d) * segment;
-  };
 
   /** Stop everything dead: no speed, no spin, the strap where it lies, and drawn where it is. */
   const sleep = () => {
     card.vx = card.vy = card.spin = 0;
-    ox.set(px);
-    oy.set(py);
+    lanyard.stop();
     remember();
   };
 
@@ -931,8 +685,8 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
   onSheetResize(view, () => {
     box.measure();
     fitCard(card.x, card.y);
-    pinEnds();
-    for (let i = 2; i < n - 2; i++) keepOnSheet(i);
+    lanyard.pinEnds();
+    lanyard.keepOnSheet();
     for (let i = 0; i < LANYARD_RESETTLE_STEPS; i++) step(true);
     sleep();
     place();
