@@ -478,10 +478,11 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
   function frameView() {
     const side = half * 2 * k;
     const r = Math.min(obj.ratio(), obj.maxBuffer / side, Math.sqrt(obj.maxBufferPixels) / side);
+    const buffer = Math.round(side * r);
     canvas.style.width = canvas.style.height = `${side}px`;
     canvas.style.transform = `translate(${(at.x - half) * k}px, ${(-at.y - half) * k}px)`;
     renderer.setPixelRatio(1);
-    renderer.setSize(Math.round(side * r), Math.round(side * r), false);
+    renderer.setSize(buffer, buffer, false);
     obj.resetBox();
     camera.aspect = 1;
     const distance = half / Math.tan(rad(MUG_FOV / 2));
@@ -699,9 +700,13 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
     wake();
   });
 
+  // Only a change of font size resizes the mug. The observer also reports once when it starts and
+  // on every window resize, and remaking the buffer then would clear it and draw it again for
+  // nothing, since setting a canvas's size reallocates it even when the size is the same.
   new ResizeObserver(() => {
+    const was = k;
     measure();
-    obj.remake();
+    if (k !== was) obj.remake();
   }).observe(document.documentElement);
 
   // A lost graphics context comes back with the studio reflections blank, so they're drawn again.
