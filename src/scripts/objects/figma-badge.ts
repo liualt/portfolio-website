@@ -111,9 +111,13 @@ export async function mountFigmaBadge(canvas: HTMLCanvasElement, options: FigmaB
   });
   const { renderer, wake } = obj;
   const scene = new THREE.Scene();
-  const restoreStudio = createStudios(renderer, { badge: { background: readValue('--badge-studio'), panels: BADGE_STUDIO, size: STUDIO_SIZE['figma-badge'] } }, (maps) => {
-    scene.environment = maps.badge;
-  });
+  const restoreStudio = createStudios(
+    renderer,
+    { badge: { background: readValue('--badge-studio'), panels: BADGE_STUDIO, size: STUDIO_SIZE['figma-badge'] } },
+    (maps) => {
+      scene.environment = maps.badge;
+    },
+  );
   const camera = new THREE.PerspectiveCamera(BADGE_FOV, 1, 1, 10);
   // The same light as the other objects: it adds up to π on a face looking up, which shows the
   // printed colours exactly as the logo file has them.

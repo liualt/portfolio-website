@@ -61,7 +61,6 @@ export const PLAYER_GLASS_ROUGHNESS = 0.07;
 /** The slot and the gap round the centre button, dark and a little rough. */
 export const PLAYER_DARK_ROUGHNESS = 0.5;
 
-
 /**
  * The soft boxes the player reflects, in a deep blue room (--player-studio). Metal shows only what
  * it reflects, so these are the player's shading. Like the reference shuffle: a broad box overhead

@@ -225,7 +225,10 @@ export async function mountCoffeeMug(canvas: HTMLCanvasElement, options: Options
   // A square centred on the mug, so the camera sits straight over it and no side of the wall shows.
   const half = Math.ceil(Math.max(handleOut + castFar(hTop), R + castFar(H), Math.hypot(stainAt.x, stainAt.y) + stainR + 4) + 8);
   const paperTexture = makePaper({ half, D, H, footR, lipZ, outerAt, handleCurve, handleHalfWidth, handleHalfDepth, stainAt, stainR });
-  const paper = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), new THREE.MeshBasicMaterial({ map: paperTexture, transparent: true, depthWrite: false }));
+  const paper = new THREE.Mesh(
+    new THREE.PlaneGeometry(half * 2, half * 2),
+    new THREE.MeshBasicMaterial({ map: paperTexture, transparent: true, depthWrite: false }),
+  );
   paper.position.z = 0.05;
   paper.renderOrder = -1;
   scene.add(paper);

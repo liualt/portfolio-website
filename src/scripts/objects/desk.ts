@@ -298,11 +298,7 @@ export interface Studio {
  * them on the scene and the materials. Returns a function that draws them again: a lost graphics
  * context comes back with them blank, since they were drawn on the GPU.
  */
-export function createStudios<K extends string>(
-  renderer: THREE.WebGLRenderer,
-  rooms: Record<K, Studio>,
-  apply: (maps: Record<K, THREE.Texture>) => void,
-) {
+export function createStudios<K extends string>(renderer: THREE.WebGLRenderer, rooms: Record<K, Studio>, apply: (maps: Record<K, THREE.Texture>) => void) {
   let targets: THREE.WebGLRenderTarget[] = [];
   const draw = () => {
     targets.forEach((t) => t.dispose());
