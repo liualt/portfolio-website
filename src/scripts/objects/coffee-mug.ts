@@ -16,8 +16,9 @@
 import * as THREE from 'three';
 import { createDeskObject } from './desk-object';
 import { handleGeometry, random, turned } from './coffee-mug/geometry';
-import { blurredFill, loadImage, sheetCursor, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, type SheetView } from './desk';
+import { blurredFill, sheetCursor, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, type SheetView } from './desk';
 import type { Impact } from '../canvas/physics';
+import { loadImage } from '../shared/images';
 import { readLength, readNumber, readValue } from '../shared/tokens';
 import { CANVAS_NO_PAN, SHEET_PRESS_ORDER } from '../../config/canvas';
 import { STUDIO_SIZE } from '../../config/desk-objects';

@@ -262,23 +262,6 @@ export function studioEnvironment(pmrem: THREE.PMREMGenerator, background: strin
   return target;
 }
 
-export function loadImage(src: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.decoding = 'async';
-    // Loaded isn't decoded: without this the image can decode on the main thread the first time
-    // it's uploaded. Safari sometimes rejects decode() on a good image, so a failure still resolves
-    // rather than leaving the object blank.
-    img.onload = () =>
-      img
-        .decode()
-        .catch(() => {})
-        .then(() => resolve(img));
-    img.onerror = reject;
-    img.src = src;
-  });
-}
-
 /**
  * The sheet a desk object lies on and how it's panned. On the canvas page it's the panned sheet;
  * on a test page it's the page itself.
