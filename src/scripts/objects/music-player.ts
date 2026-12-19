@@ -15,12 +15,11 @@
 // lies at negative y), z towards the viewer, and the paper is z = 0.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Spring } from '../canvas/spring';
 import { mugSolid, pushCircleOffCircle } from '../canvas/physics';
 import { createDeskObject } from './desk-object';
 import { discTextures } from './music-player/discs';
-import { conform, extrudedBody, pillow } from './music-player/geometry';
+import { buildPlayer } from './music-player/player';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
 import { bounceOffMug, glide, keepInside, mugCircles, sheetArea } from './glide';
@@ -50,29 +49,21 @@ import {
   DISC_SLEEP_SPEED,
   PLAYER_ANGLE,
   PLAYER_ANTIALIAS_BELOW,
-  PLAYER_BEZEL,
   PLAYER_BUTTON_TRAVEL,
   PLAYER_CORNER,
   PLAYER_DARK_STUDIO,
   PLAYER_CAMERA_DEPTH,
   PLAYER_FOV,
-  PLAYER_GLASS_ROUGHNESS,
   PLAYER_MAX_BUFFER_PIXELS,
   PLAYER_MAX_PIXEL_RATIO,
   PLAYER_MAX_PIXEL_RATIO_TOUCH,
   PLAYER_PAN_QUIET,
-  PLAYER_PLASTIC_ROUGHNESS,
-  PLAYER_RING,
-  PLAYER_ROUGHNESS,
   PLAYER_SLOT,
-  PLAYER_DARK_ROUGHNESS,
   DISC_ANISOTROPY,
   PLAYER_STUDIO,
   PLAYER_VIEW_BLOCK,
   PLAYER_VIEW_SPARE,
   SCREEN_PAUSED,
-  SCREEN_TEXELS,
-  SCREEN_TYPE,
 } from '../../config/music-player';
 
 interface Options {
@@ -168,14 +159,10 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
   // from the same sun as the ID card. Metal ignores it and shows only the studio.
   addDeskLight(scene);
 
-  // Materials
-  const metal = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(readValue('--player-metal')),
-    metalness: 1,
-    roughness: PLAYER_ROUGHNESS,
-  });
-  // Two reflection maps: a dark room for the plastic, glass and vinyl, and a lit one for the metal,
-  // which shows only what it reflects.
+  // The player (music-player/player.ts). Metal shows only what it reflects, so it has a lit room
+  // of its own to reflect, and the plastic, glass and vinyl a dark one.
+  const { root: playerRoot, lean: playerLean, metal, glass, button, ringY, buttonR, drawScreen: paintScreen, fontFamily } = buildPlayer(renderer, { W, L, T, D });
+  scene.add(playerRoot);
   const restoreStudios = createStudios(
     renderer,
     {
@@ -188,88 +175,6 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
       metal.needsUpdate = true;
     },
   );
-  const plastic = new THREE.MeshStandardMaterial({ color: new THREE.Color(readValue('--player-plastic')), roughness: PLAYER_PLASTIC_ROUGHNESS });
-  const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(readValue('--disc-vinyl')), roughness: PLAYER_DARK_ROUGHNESS });
-
-  // The player. Its lean pivots on its middle, half way up its thickness, so everything in it is
-  // built with z measured from there.
-  const zShift = -T / 2;
-  const body = new THREE.Mesh(extrudedBody(W, L, T, zShift), metal);
-
-  // Where things sit on the face, in the player's own y, which runs up the page from its middle.
-  const fromTop = (share: number) => L / 2 - L * share;
-  const bezelW = W * PLAYER_BEZEL.width;
-  const bezelH = L * PLAYER_BEZEL.height;
-  const bezelY = L / 2 - L * PLAYER_BEZEL.fromTop - bezelH / 2;
-  const ringY = fromTop(PLAYER_RING.y);
-  const ringOuter = W * PLAYER_RING.outer;
-  const ringInner = W * PLAYER_RING.inner;
-  const buttonR = W * PLAYER_RING.button;
-  const ringEdge = W * PLAYER_RING.edge;
-  const raise = T * PLAYER_RING.raise;
-
-  // The screen: black glass with the display under it. One mesh: the glass reflects the studio,
-  // and the display glows through it from an emissive texture drawn on a 2D canvas.
-  const screenCanvas = document.createElement('canvas');
-  screenCanvas.width = Math.ceil(bezelW * SCREEN_TEXELS);
-  screenCanvas.height = Math.ceil(bezelH * SCREEN_TEXELS);
-  const screenMap = new THREE.CanvasTexture(screenCanvas);
-  screenMap.colorSpace = THREE.SRGBColorSpace;
-  screenMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const glass = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(readValue('--player-glass')),
-    roughness: PLAYER_GLASS_ROUGHNESS,
-    emissive: 0xffffff,
-    emissiveMap: screenMap,
-    emissiveIntensity: 0,
-  });
-  const bezelGeometry = conform(new THREE.PlaneGeometry(bezelW, bezelH, 24, 4), W, T, raise * 0.4, zShift);
-  bezelGeometry.translate(0, bezelY, 0);
-  const bezel = new THREE.Mesh(bezelGeometry, glass);
-
-  // The ring, the dark gap round the button, and the button.
-  const ringGeometry = conform(pillow(ringInner, ringOuter, ringEdge), W, T, raise, zShift);
-  const ring = new THREE.Mesh(ringGeometry, plastic);
-  const gapGeometry = new THREE.RingGeometry(buttonR * 0.95, ringInner * 1.02, 64, 1);
-  conform(gapGeometry, W, T, raise * 0.15, zShift);
-  const slotW = D * PLAYER_SLOT.width;
-  const slotLine = T * PLAYER_SLOT.line;
-  const slotY = L / 2 - L * PLAYER_SLOT.fromTop;
-  const slotGeometry = conform(new THREE.PlaneGeometry(slotW, slotLine, 16, 1), W, T, 0.05, zShift);
-  slotGeometry.translate(0, slotY, 0);
-  gapGeometry.translate(0, ringY, 0);
-  const darkParts = new THREE.Mesh(mergeGeometries([gapGeometry, slotGeometry]), dark);
-  const buttonGeometry = conform(pillow(0, buttonR, ringEdge * 0.8), W, T, raise * 0.6, zShift);
-  const button = new THREE.Mesh(buttonGeometry, metal);
-  button.position.y = ringY;
-
-  // conform() gives every part the normals of the top it sits on. The ring and button are then
-  // tipped at their edges, so they read as rounded parts standing on it.
-  const tipEdges = (g: THREE.BufferGeometry, r0: number, r1: number) => {
-    const pos = g.attributes.position;
-    const nor = g.attributes.normal;
-    const tip = Math.sin(rad(40));
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const d = Math.hypot(x, y);
-      const outer = d > r1 - ringEdge * 0.5;
-      const inner = r0 > 0 && d < r0 + ringEdge * 0.5;
-      if (!outer && !inner) continue;
-      const s = (outer ? 1 : -1) * tip;
-      nor.setXYZ(i, nor.getX(i) + (x / d) * s, (y / d) * s, nor.getZ(i) * Math.cos(rad(40)));
-    }
-  };
-  tipEdges(ringGeometry, ringInner, ringOuter);
-  tipEdges(buttonGeometry, 0, buttonR);
-  ringGeometry.translate(0, ringY, 0);
-
-  const playerRoot = new THREE.Group();
-  const playerLean = new THREE.Group();
-  playerLean.position.z = T / 2;
-  playerLean.add(body, bezel, ring, darkParts, button);
-  playerRoot.add(playerLean);
-  scene.add(playerRoot);
 
   // Its shadow on the paper, drawn once. The player never lifts.
   const shadowZ = 0.05;
@@ -429,49 +334,8 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
     wake();
   };
 
-  // The screen's words, drawn when the song changes.
-  const fontFamily = readValue('--font-ui') || 'sans-serif';
-  const screenText = readValue('--player-screen-text');
-  const screenArtist = readValue('--player-screen-artist');
-  const backlight = readValue('--player-screen-backlight');
-  const drawScreen = () => {
-    const ctx = screenCanvas.getContext('2d')!;
-    const s = SCREEN_TEXELS;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, screenCanvas.width, screenCanvas.height);
-    ctx.fillStyle = 'black';
-    ctx.fillRect(0, 0, screenCanvas.width, screenCanvas.height);
-    if (!loaded) {
-      screenMap.needsUpdate = true;
-      return;
-    }
-    ctx.scale(s, s);
-    const inset = W * PLAYER_BEZEL.display;
-    const dw = bezelW - inset * 2;
-    const dh = bezelH - inset * 2;
-    ctx.fillStyle = backlight;
-    ctx.fillRect(inset, inset, dw, dh);
-    const padX = W * SCREEN_TYPE.pad;
-    const titleSize = W * SCREEN_TYPE.title;
-    const artistSize = W * SCREEN_TYPE.artist;
-    const gap = W * SCREEN_TYPE.gap;
-    const block = titleSize + gap + artistSize;
-    const y0 = inset + (dh - block) / 2;
-    const fit = (text: string, max: number) => {
-      if (ctx.measureText(text).width <= max) return text;
-      let t = text;
-      while (t.length > 1 && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1);
-      return `${t.trimEnd()}…`;
-    };
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = screenText;
-    ctx.font = `500 ${titleSize}px ${fontFamily}`;
-    ctx.fillText(fit(loaded.track.title, dw - padX * 2), inset + padX, y0);
-    ctx.fillStyle = screenArtist;
-    ctx.font = `400 ${artistSize}px ${fontFamily}`;
-    ctx.fillText(fit(loaded.track.artist, dw - padX * 2), inset + padX, y0 + titleSize + gap);
-    screenMap.needsUpdate = true;
-  };
+  // The screen shows the loaded song's title and artist.
+  const drawScreen = () => paintScreen(loaded?.track ?? null);
   drawScreen();
   // The canvas's text needs the font loaded first, or it falls back for the first song.
   document.fonts?.load(`500 16px ${fontFamily}`).then(() => loaded && drawScreen(), () => {});
