@@ -25,8 +25,8 @@ import logoSource from '../../assets/objects/figma-logo.svg?raw';
 import { Spring } from '../canvas/spring';
 import { mugSolid, pushBoxOffCircle } from '../canvas/physics';
 import { createDeskObject } from './desk-object';
-import { dome, drawLoop, inside, outline, readLogo, type Point } from './figma-badge/shape';
-import { blurredFill, onSheetResize, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, type SheetView } from './desk';
+import { dome, drawLoop, inside, outline, readLogo } from './figma-badge/shape';
+import { onSheetResize, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, TurningShadow, type SheetView } from './desk';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
 import { bounceOffMug, glide, keepInside, mugCircles, sheetArea } from './glide';
@@ -57,8 +57,7 @@ import {
   BADGE_PAN_QUIET,
   BADGE_POOL,
   BADGE_REST_TILT,
-  BADGE_SHADOW,
-  BADGE_SHADOW_PAD,
+  BADGE_SHADOW_Z,
   BADGE_SLEEP_SPEED,
   BADGE_STUDIO,
   BADGE_VIEW_BLOCK,
@@ -388,26 +387,16 @@ export async function mountFigmaBadge(canvas: HTMLCanvasElement, options: FigmaB
   const restTilt = { x: rad(BADGE_REST_TILT.x), y: rad(BADGE_REST_TILT.y) };
   const tipLift = (Math.abs(Math.sin(restTilt.x)) * H + Math.abs(Math.sin(restTilt.y)) * W) / 2;
 
-  // Its shadow, drawn once for resting and once for lifted, and cross-faded as it lifts.
-  const pad = BADGE_SHADOW_PAD;
-  const shadowZ = BADGE_SHADOW.z;
-  const shadowGeometry = new THREE.PlaneGeometry(W + pad * 2, H + pad * 2);
+  // Its shadow, drawn once for resting and once for lifted, and cross-faded as it lifts. It falls
+  // from the traced outline, which is in world units round the middle with y up, so it's flipped
+  // for the picture.
+  const shadowZ = BADGE_SHADOW_Z;
+  const shadowOutline = edge.map((p) => ({ x: p.x, y: -p.y }));
   const shadowLayer = (layer: Shadow) => {
-    const scale = BADGE_SHADOW.raster;
-    const c = document.createElement('canvas');
-    c.width = Math.ceil((W + pad * 2) * scale);
-    c.height = Math.ceil((H + pad * 2) * scale);
-    const ctx = c.getContext('2d')!;
-    ctx.scale(scale, scale);
-    // The loop is in world units round the middle, y up.
-    const toCanvas = (loop: Point[]) => loop.map((p) => ({ x: pad + W / 2 + p.x, y: pad + H / 2 - p.y }));
-    blurredFill(ctx, layer.color, layer.blur / 2, scale, () => drawLoop(ctx, toCanvas(edge)));
-    const map = new THREE.CanvasTexture(c);
-    map.colorSpace = THREE.SRGBColorSpace;
-    const mesh = new THREE.Mesh(shadowGeometry, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
-    mesh.renderOrder = 1;
-    scene.add(mesh);
-    return { mesh, x: layer.x, y: layer.y };
+    const shadow = new TurningShadow(W, H, [layer], (ctx) => drawLoop(ctx, shadowOutline));
+    shadow.renderOrder = 1;
+    scene.add(...shadow.meshes);
+    return shadow;
   };
   const contact = shadowLayer(sunShadow(raise + tipLift + T / 2));
   const lifted = shadowLayer(sunShadow(liftHeight));
@@ -422,7 +411,7 @@ export async function mountFigmaBadge(canvas: HTMLCanvasElement, options: FigmaB
 
   // The canvas is a box on the sheet round the badge, like the other objects'. Everything is built
   // at the token sizes the page opened with, and the box scales it by k after a font size change.
-  const room = (Math.hypot(W, H) / 2) * Math.max(1, liftScale) + pad;
+  const room = (Math.hypot(W, H) / 2 + Math.max(contact.reach, lifted.reach)) * Math.max(1, liftScale);
   const box = createViewBox({
     canvas,
     view,
@@ -545,15 +534,11 @@ export async function mountFigmaBadge(canvas: HTMLCanvasElement, options: FigmaB
     // Turned on the paper first, then leaned along the sheet's own axes.
     badge.rotation.set(tiltX, tiltY, angle);
     badge.scale.setScalar(g);
-    for (const sh of [contact, lifted]) {
-      sh.mesh.position.set(b.x + sh.x * g, b.y - sh.y * g, shadowZ);
-      sh.mesh.rotation.z = angle;
-      sh.mesh.scale.setScalar(g);
-    }
-    contact.mesh.material.opacity = 1 - up;
-    lifted.mesh.material.opacity = up;
-    contact.mesh.visible = up < 0.999;
-    lifted.mesh.visible = up > 0.001;
+    for (const sh of [contact, lifted]) sh.place(b.x, b.y, shadowZ, angle, g);
+    contact.opacity = 1 - up;
+    lifted.opacity = up;
+    contact.visible = up < 0.999;
+    lifted.visible = up > 0.001;
   }
 
   function step(dt: number) {

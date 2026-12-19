@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { readLength, readNumber, readValue, type Shadow } from '../shared/tokens';
+import { SHADOW_RASTER } from '../../config/desk-objects';
 
 const rad = THREE.MathUtils.degToRad;
 
@@ -92,25 +93,76 @@ export function roundedRect(path: THREE.Path, w: number, h: number, r: number, c
 }
 
 /**
- * A shadow drawn once into a texture, the same way the lifted prints' CSS shadow is drawn once.
- * Only its opacity changes as the object lifts. `pad` is the room left round the shape for the blur.
+ * Traces an object's outline for its shadow: centred on (0, 0) in CSS px, y down, grown by `grow`
+ * (a shadow's spread).
  */
-export function shadowTexture(w: number, h: number, r: number, layers: Shadow[], pad: number) {
-  const scale = 2;
+export type ShadowOutline = (ctx: CanvasRenderingContext2D, grow: number) => void;
+
+/** A rounded rectangle's outline, for a shadow. */
+export const roundedOutline =
+  (w: number, h: number, r: number): ShadowOutline =>
+  (ctx, grow) =>
+    ctx.roundRect(-w / 2 - grow, -h / 2 - grow, w + grow * 2, h + grow * 2, Math.max(0, r + grow));
+
+/**
+ * How far a shadow's blur reaches past its outline. A CSS blur radius is two standard deviations,
+ * and three deviations out the blur adds less than a tenth of a grey level, so nothing past that
+ * shows.
+ */
+const shadowFeather = (s: Shadow) => s.spread + s.blur * 1.5;
+
+/** How far a shadow reaches past its object's outline on the paper, its offset from the sun included. */
+export const shadowReach = (s: Shadow) => Math.max(Math.abs(s.x), Math.abs(s.y)) + shadowFeather(s);
+
+/**
+ * Texture pixels per CSS px for a shadow this soft. A blur has no fine detail, so drawn with a
+ * pixel or so per standard deviation and smoothed back up by the GPU, it looks the same as one
+ * drawn at full resolution. A lifted shadow is soft enough to need a sixteenth of the pixels.
+ */
+const shadowRaster = (layers: Shadow[]) =>
+  THREE.MathUtils.clamp(SHADOW_RASTER.perDeviation / Math.min(...layers.map((s) => Math.max(s.blur / 2, 1e-3))), SHADOW_RASTER.min, SHADOW_RASTER.max);
+
+/**
+ * A shadow drawn once into a texture, the same way the lifted prints' CSS shadow is drawn once.
+ * Only its opacity changes as the object lifts. The texture leaves just enough room round the
+ * outline for the blur and the offsets, and `width` and `height` are the CSS px it covers, centred
+ * on the object. Everything outside the outline's blur would only be transparent pixels for the
+ * GPU to blend on every frame.
+ */
+export function shadowTexture(w: number, h: number, layers: Shadow[], outline: ShadowOutline) {
+  const pad = Math.ceil(Math.max(...layers.map(shadowReach)));
+  const width = w + pad * 2;
+  const height = h + pad * 2;
+  const raster = shadowRaster(layers);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil((w + pad * 2) * scale);
-  canvas.height = Math.ceil((h + pad * 2) * scale);
+  canvas.width = Math.ceil(width * raster);
+  canvas.height = Math.ceil(height * raster);
   const ctx = canvas.getContext('2d')!;
-  ctx.scale(scale, scale);
+  // The exact scale after rounding the canvas up to whole pixels. blurredFill casts the shadow
+  // back from 10000 px away by hand, so even a hair's difference from the drawing's own scale
+  // would land it pixels off.
+  const scale = canvas.width / width;
+  ctx.setTransform(scale, 0, 0, canvas.height / height, canvas.width / 2, canvas.height / 2);
   for (const s of layers) {
-    // A CSS blur radius is twice the Gaussian's standard deviation.
-    blurredFill(ctx, s.color, s.blur / 2, scale, () =>
-      ctx.roundRect(pad + s.x - s.spread, pad + s.y - s.spread, w + s.spread * 2, h + s.spread * 2, Math.max(0, r + s.spread)),
-    );
+    blurredFill(ctx, s.color, s.blur / 2, scale, () => {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      outline(ctx, s.spread);
+      ctx.restore();
+    });
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  // A blur has nothing fine enough to flicker when it's drawn smaller, so it needs no mipmaps.
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  return { texture, width, height };
+}
+
+/** A flat shadow on the paper that doesn't turn, as a mesh ready to place. */
+export function shadowMesh(w: number, h: number, layers: Shadow[], outline: ShadowOutline) {
+  const { texture, width, height } = shadowTexture(w, h, layers, outline);
+  return new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }));
 }
 
 /**
@@ -121,18 +173,14 @@ export function shadowTexture(w: number, h: number, r: number, layers: Shadow[],
  */
 export class TurningShadow {
   readonly meshes: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[];
+  /** How far the shadow reaches past the object's outline, at rest size. */
+  readonly reach: number;
   private readonly offsets: { x: number; y: number }[];
 
-  constructor(w: number, h: number, r: number, layers: Shadow[], pad: number) {
-    const geometry = new THREE.PlaneGeometry(w + pad * 2, h + pad * 2);
+  constructor(w: number, h: number, layers: Shadow[], outline: ShadowOutline) {
     this.offsets = layers.map((s) => ({ x: s.x, y: s.y }));
-    this.meshes = layers.map(
-      (s) =>
-        new THREE.Mesh(
-          geometry,
-          new THREE.MeshBasicMaterial({ map: shadowTexture(w, h, r, [{ ...s, x: 0, y: 0 }], pad), transparent: true, depthWrite: false }),
-        ),
-    );
+    this.reach = Math.max(...layers.map(shadowReach));
+    this.meshes = layers.map((s) => shadowMesh(w, h, [{ ...s, x: 0, y: 0 }], outline));
   }
 
   /** Put it under an object whose middle is at (x, y) in the world, turned by `angle`. */

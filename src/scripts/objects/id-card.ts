@@ -22,7 +22,7 @@ import { createStrap } from './id-card/strap';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
 import { bounceOffEdges, capSpeed, mugCircles, sheetArea, within } from './glide';
-import { loadImage, onSheetResize, roundedRect, shadowTexture, sheetReady, sun as sunDirection, sunShadow, TurningShadow, wrap, type SheetView } from './desk';
+import { loadImage, onSheetResize, roundedOutline, roundedRect, shadowMesh, sheetReady, sun as sunDirection, sunShadow, TurningShadow, wrap, type SheetView } from './desk';
 import { readLength, readNumber, readValue, type Shadow } from '../shared/tokens';
 import { impact, mugSolid, pushBoxOffCircle, pushCircleOffCircle } from '../canvas/physics';
 import { SHEET_PRESS_ORDER } from '../../config/canvas';
@@ -262,31 +262,23 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
 
   // Shadows drawn once, both the sheet's one shadow: for the card's thickness at rest, and for the
   // lift height the prints use, which fades in as the card rises.
-  const pad = 80;
   const shadowZ = 2;
-  const shadowPlane = (layers: Shadow[], w: number, h: number, r: number) => {
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(w + pad * 2, h + pad * 2),
-      new THREE.MeshBasicMaterial({ map: shadowTexture(w, h, r, layers, pad), transparent: true, depthWrite: false }),
-    );
-    mesh.renderOrder = 1;
-    return mesh;
-  };
   // The card turns, so its shadows on the paper keep their fall towards the bottom right by
   // moving each layer along the sun rather than turning with the card.
   const turningShadow = (layers: Shadow[]) => {
-    const shadow = new TurningShadow(cardW, cardH, corner, layers, pad);
+    const shadow = new TurningShadow(cardW, cardH, layers, roundedOutline(cardW, cardH, corner));
     // Above the strap, so a lifted card shades the strap under it as well as the paper.
     shadow.renderOrder = 1;
     scene.add(...shadow.meshes);
     return shadow;
   };
   const contactShadow = turningShadow([sunShadow(thick)]);
-  const liftedShadow = turningShadow([sunShadow(readLength('--lift-height'))]);
+  const liftedShadow = turningShadow([sunShadow(liftHeight)]);
   // The clip's shadow, the same one round the crimp and ring: they stand only a hair off the card.
   const clipTop = crimpY + crimpH / 2;
   const clipBottom = slotY - ringR;
-  const clipShadow = shadowPlane([sunShadow(crimpDepth)], crimpW, clipTop - clipBottom, crimpH * 0.3);
+  const clipShadow = shadowMesh(crimpW, clipTop - clipBottom, [sunShadow(crimpDepth)], roundedOutline(crimpW, clipTop - clipBottom, crimpH * 0.3));
+  clipShadow.renderOrder = 1;
   const clipMiddle = (clipTop + clipBottom) / 2;
   // It falls on the card, so it rides with it.
   clipShadow.position.set(0, clipMiddle, thick / 2 + 0.06);
@@ -379,8 +371,8 @@ export async function mountIdCard(canvas: HTMLCanvasElement, options: Options) {
   const totalLength = cardH * LANYARD_LENGTH;
   const segment = totalLength / (n - 1);
   // Room the canvas leaves round the card's middle: its turned corners and clip at the lifted size,
-  // plus the lifted shadow. And round each point of strap: its width.
-  cardRoom = (Math.hypot(cardW, fitH) / 2) * Math.max(liftScale, 1) + pad;
+  // plus the further of its two shadows. And round each point of strap: its width.
+  cardRoom = (Math.hypot(cardW, fitH) / 2 + Math.max(contactShadow.reach, liftedShadow.reach)) * Math.max(liftScale, 1);
   strapRoom = ribbonW;
 
   /**

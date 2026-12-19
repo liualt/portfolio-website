@@ -24,7 +24,7 @@ import { conform, extrudedBody, pillow } from './music-player/geometry';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
 import { bounceOffMug, glide, keepInside, mugCircles, sheetArea } from './glide';
-import { onSheetResize, shadowTexture, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, TurningShadow, type SheetView } from './desk';
+import { onSheetResize, roundedOutline, shadowReach, shadowTexture, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, TurningShadow, type SheetView } from './desk';
 import { readLength, readNumber, readValue } from '../shared/tokens';
 import { unlockAudio, slotClick } from '../sound/audio';
 import { Deck, prepare } from '../sound/player';
@@ -66,7 +66,6 @@ import {
   PLAYER_RING,
   PLAYER_ROUGHNESS,
   PLAYER_SLOT,
-  PLAYER_SHADOW_PAD,
   PLAYER_DARK_ROUGHNESS,
   DISC_ANISOTROPY,
   PLAYER_STUDIO,
@@ -276,11 +275,10 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
   scene.add(playerRoot);
 
   // Its shadow on the paper, drawn once. The player never lifts.
-  const pad = PLAYER_SHADOW_PAD;
   const shadowZ = 0.05;
   // The sheet's one shadow, for the player's thickness. The player lies at an angle, so its
   // shadow is moved along the sun rather than turned with it.
-  const playerShadow = new TurningShadow(W, L, W * PLAYER_CORNER, [sunShadow(T)], pad);
+  const playerShadow = new TurningShadow(W, L, [sunShadow(T)], roundedOutline(W, L, W * PLAYER_CORNER));
   playerShadow.renderOrder = 1;
   scene.add(...playerShadow.meshes);
 
@@ -290,8 +288,11 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
   // when the player moves onto the canvas page and discs could be thrown far apart. Everything is
   // built at the token sizes when the page opened, and the box scales it by k after a font size
   // change.
-  const playerRoom = Math.hypot(W, L) / 2 + pad;
-  const discPad = R * Math.max(liftScale, 1) + pad;
+  // The sheet's one shadow, for a disc's thickness at rest and the prints' lift height in the hand.
+  const contactLayers = [sunShadow(discT)];
+  const liftedLayers = [sunShadow(readLength('--lift-height'))];
+  const playerRoom = Math.hypot(W, L) / 2 + playerShadow.reach;
+  const discPad = (R + Math.max(...[...contactLayers, ...liftedLayers].map(shadowReach))) * Math.max(liftScale, 1);
   const box = createViewBox({
     canvas,
     view,
@@ -365,20 +366,20 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
   const centres = readValue('--disc-centres')
     .split(/,(?![^(]*\))/)
     .map((c) => c.trim());
-  // The sheet's one shadow, for a disc's thickness at rest and the prints' lift height in the hand.
-  const contactLayers = [sunShadow(discT)];
-  const liftedLayers = [sunShadow(readLength('--lift-height'))];
-  const contactMap = shadowTexture(D, D, R, contactLayers, pad);
-  const liftedMap = shadowTexture(D, D, R, liftedLayers, pad);
-  const shadowGeometry = new THREE.PlaneGeometry(D + pad * 2, D + pad * 2);
+  // Every disc shares the two shadow pictures and their quads.
+  const discOutline = roundedOutline(D, D, R);
+  const contactShadow = shadowTexture(D, D, contactLayers, discOutline);
+  const liftedShadow = shadowTexture(D, D, liftedLayers, discOutline);
+  const contactGeometry = new THREE.PlaneGeometry(contactShadow.width, contactShadow.height);
+  const liftedGeometry = new THREE.PlaneGeometry(liftedShadow.width, liftedShadow.height);
 
   const discs: Disc[] = tracks.map((track, index) => {
     const spot = DISC_LAYOUT[index % DISC_LAYOUT.length];
     const at = { x: player.x + spot.x * W, y: player.y - spot.y * W };
     const colour = new THREE.Color(centres[index % centres.length] || 'white');
     discMesh.setColorAt(index, colour);
-    const contact = new THREE.Mesh(shadowGeometry, new THREE.MeshBasicMaterial({ map: contactMap, transparent: true, depthWrite: false }));
-    const lifted = new THREE.Mesh(shadowGeometry, new THREE.MeshBasicMaterial({ map: liftedMap, transparent: true, depthWrite: false }));
+    const contact = new THREE.Mesh(contactGeometry, new THREE.MeshBasicMaterial({ map: contactShadow.texture, transparent: true, depthWrite: false }));
+    const lifted = new THREE.Mesh(liftedGeometry, new THREE.MeshBasicMaterial({ map: liftedShadow.texture, transparent: true, depthWrite: false }));
     contact.renderOrder = lifted.renderOrder = 2;
     scene.add(contact, lifted);
     const control = document.createElement('button');

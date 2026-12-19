@@ -61,8 +61,6 @@ export const PLAYER_GLASS_ROUGHNESS = 0.07;
 /** The slot and the gap round the centre button, dark and a little rough. */
 export const PLAYER_DARK_ROUGHNESS = 0.5;
 
-/** The room left round the player's and the discs' pre-drawn shadows for their blur, in CSS px. */
-export const PLAYER_SHADOW_PAD = 80;
 
 /**
  * The soft boxes the player reflects, in a deep blue room (--player-studio). Metal shows only what
