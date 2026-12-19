@@ -107,26 +107,30 @@ export function createLanyard({ toWorld, cardH, ribbonW, endTop, sheet, mug }: L
   oy.set(py);
 
   /** Keep a point of strap on the sheet, so it's never cut off at its edge. */
-  const keepOnSheet = (i: number) => {
+  const keepOnSheetAt = (xs: Float32Array, ys: Float32Array, i: number) => {
     const m = ribbonW * 0.6;
-    px[i] = within(px[i], m, sheet.sheetW - m);
-    py[i] = within(py[i], -sheet.sheetH + m, -m);
+    xs[i] = within(xs[i], m, sheet.sheetW - m);
+    ys[i] = within(ys[i], -sheet.sheetH + m, -m);
   };
+  const keepOnSheet = (i: number) => keepOnSheetAt(px, py, i);
 
   /**
-   * Keep a point of strap out of the mug. Its last position moves with it, so the push doesn't
-   * turn into speed and set the strap trembling against the mug.
+   * Keep a point of strap out of the mug. When `trackVelocity` is set, its last position moves
+   * with it so the push doesn't turn into speed and set the strap trembling against the mug.
    */
-  const keepOffMug = (i: number) => {
+  const keepOffMugAt = (xs: Float32Array, ys: Float32Array, i: number, trackVelocity: boolean) => {
     for (const m of mug) {
-      const p = pushCircleOffCircle(px[i], py[i], ribbonW / 2, m);
+      const p = pushCircleOffCircle(xs[i], ys[i], ribbonW / 2, m);
       if (!p) continue;
-      px[i] += p.nx * p.depth;
-      py[i] += p.ny * p.depth;
-      ox[i] += p.nx * p.depth;
-      oy[i] += p.ny * p.depth;
+      xs[i] += p.nx * p.depth;
+      ys[i] += p.ny * p.depth;
+      if (trackVelocity) {
+        ox[i] += p.nx * p.depth;
+        oy[i] += p.ny * p.depth;
+      }
     }
   };
+  const keepOffMug = (i: number) => keepOffMugAt(px, py, i, true);
 
   // The first two points of each strand are fixed to the crimp, so both leave it straight up the
   // card, the way they're sewn in.
@@ -162,20 +166,48 @@ export function createLanyard({ toWorld, cardH, ribbonW, endTop, sheet, mug }: L
     if (held >= 0) weights[held] = 0;
   };
 
-  const pull = (a: number, b: number, length: number, shorter: boolean, longer: boolean, k = 1) => {
-    const dx = px[b] - px[a];
-    const dy = py[b] - py[a];
-    const d = Math.hypot(dx, dy) || 0.0001;
+  const pullOn = (xs: Float32Array, ys: Float32Array, a: number, b: number, length: number, shorter: boolean, longer: boolean, k = 1) => {
+    const dx = xs[b] - xs[a];
+    const dy = ys[b] - ys[a];
+    const d = Math.hypot(dx, dy);
     if ((d < length && !shorter) || (d > length && !longer)) return;
     const wa = weights[a];
     const wb = weights[b];
     if (wa + wb === 0) return;
+    if (d < 1e-6) {
+      // Coincident points (for example after corner clamping) have no direction between them, so
+      // fall back to their previous separation or the neighbouring span before separating them.
+      let ux = xs === px ? ox[b] - ox[a] : 0;
+      let uy = ys === py ? oy[b] - oy[a] : 0;
+      let u = Math.hypot(ux, uy);
+      if (u < 1e-6) {
+        const lo = Math.max(0, a - 1);
+        const hi = Math.min(n - 1, b + 1);
+        ux = xs[hi] - xs[lo];
+        uy = ys[hi] - ys[lo];
+        u = Math.hypot(ux, uy);
+      }
+      if (u < 1e-6) {
+        ux = 1;
+        uy = 0;
+      } else {
+        ux /= u;
+        uy /= u;
+      }
+      const step = (length / (wa + wb)) * k;
+      xs[a] -= ux * step * wa;
+      ys[a] -= uy * step * wa;
+      xs[b] += ux * step * wb;
+      ys[b] += uy * step * wb;
+      return;
+    }
     const f = ((d - length) / d / (wa + wb)) * k;
-    px[a] += dx * f * wa;
-    py[a] += dy * f * wa;
-    px[b] -= dx * f * wb;
-    py[b] -= dy * f * wb;
+    xs[a] += dx * f * wa;
+    ys[a] += dy * f * wa;
+    xs[b] -= dx * f * wb;
+    ys[b] -= dy * f * wb;
   };
+  const pull = (a: number, b: number, length: number, shorter: boolean, longer: boolean, k = 1) => pullOn(px, py, a, b, length, shorter, longer, k);
 
   /** Move point i a little towards the line between its neighbours. */
   const springBack = (i: number) => {
@@ -185,13 +217,40 @@ export function createLanyard({ toWorld, cardH, ribbonW, endTop, sheet, mug }: L
   };
 
   /** Draw point i in to at most a segment from point j. */
-  const tether = (i: number, j: number) => {
-    const dx = px[i] - px[j];
-    const dy = py[i] - py[j];
+  const tetherOn = (xs: Float32Array, ys: Float32Array, i: number, j: number) => {
+    const dx = xs[i] - xs[j];
+    const dy = ys[i] - ys[j];
     const d = Math.hypot(dx, dy);
     if (d <= segment) return;
-    px[i] = px[j] + (dx / d) * segment;
-    py[i] = py[j] + (dy / d) * segment;
+    xs[i] = xs[j] + (dx / d) * segment;
+    ys[i] = ys[j] + (dy / d) * segment;
+  };
+  const tether = (i: number, j: number) => tetherOn(px, py, i, j);
+
+  /**
+   * Lock the displayed points onto the card's displayed crimp without touching the Verlet history.
+   * When a dragged card jumps straight under the pointer between physics steps, the loose points
+   * would otherwise lag behind and stretch the segments next to the crimp.
+   */
+  const lockShown = () => {
+    setWeights(-1, 0);
+    const half = n >> 1;
+    for (let i = 2; i < half; i++) tetherOn(shownX, shownY, i, i - 1);
+    for (let i = n - 3; i >= half; i--) tetherOn(shownX, shownY, i, i + 1);
+    for (let it = 0; it < 12; it++) {
+      const forward = (it & 1) === 0;
+      if (forward) {
+        for (let i = 0; i < n - 2; i++) pullOn(shownX, shownY, i, i + 2, minChord, true, false, LANYARD_BEND_STRENGTH);
+        for (let i = 0; i < n - 1; i++) pullOn(shownX, shownY, i, i + 1, segment, true, true);
+      } else {
+        for (let i = n - 3; i >= 0; i--) pullOn(shownX, shownY, i, i + 2, minChord, true, false, LANYARD_BEND_STRENGTH);
+        for (let i = n - 2; i >= 0; i--) pullOn(shownX, shownY, i, i + 1, segment, true, true);
+      }
+      for (let i = 2; i < n - 2; i++) keepOnSheetAt(shownX, shownY, i);
+      if (mugSolid()) for (let i = 2; i < n - 2; i++) keepOffMugAt(shownX, shownY, i, false);
+    }
+    for (let i = 0; i < n - 1; i++) pullOn(shownX, shownY, i, i + 1, segment, true, true);
+    for (let i = n - 2; i >= 0; i--) pullOn(shownX, shownY, i, i + 1, segment, true, true);
   };
 
   /**
@@ -260,11 +319,16 @@ export function createLanyard({ toWorld, cardH, ribbonW, endTop, sheet, mug }: L
         shownY[i] = beforeY[i] + (py[i] - beforeY[i]) * t;
       }
       // The sewn ends follow the card as it's drawn, so the strap never comes away from the crimp.
+      let pinShift = 0;
       for (const [i, lx, ly] of pins) {
+        const ix = beforeX[i] + (px[i] - beforeX[i]) * t;
+        const iy = beforeY[i] + (py[i] - beforeY[i]) * t;
         const w = toWorld(lx, ly, at);
+        pinShift = Math.max(pinShift, Math.hypot(w.x - ix, w.y - iy));
         shownX[i] = w.x;
         shownY[i] = w.y;
       }
+      if (pinShift > 0.25) lockShown();
     },
     /**
      * The start of a step: each point carries on with `keep` of its last move. That little
@@ -316,6 +380,7 @@ export function createLanyard({ toWorld, cardH, ribbonW, endTop, sheet, mug }: L
           tether(held, held - 1);
           tether(held, held + 1);
         }
+        solve(LANYARD_FINISH_ITERATIONS, -1, false, false);
         setWeights(-1, 0);
         for (let i = 0; i < n - 1; i++) pull(i, i + 1, segment, true, true);
         for (let i = n - 2; i >= 0; i--) pull(i, i + 1, segment, true, true);

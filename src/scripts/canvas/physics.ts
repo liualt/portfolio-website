@@ -62,14 +62,16 @@ export function mugFootprint(): Circle[] {
 }
 
 let mugCanvas: HTMLCanvasElement | null | undefined;
+let mugStill: HTMLImageElement | null | undefined;
 
 /**
- * Whether the mug is there to bump into. The home page hides its canvas when WebGL or the
- * script fails, and an invisible wall would be worse than none.
+ * Whether the mug is visible on the sheet to bump into. If WebGL or the script fails, the canvas
+ * is hidden while the still picture stays up, so the mug remains solid as long as either shows.
  */
 export function mugSolid() {
   if (mugCanvas === undefined) mugCanvas = document.querySelector<HTMLCanvasElement>('[data-coffee-mug]');
-  return !!mugCanvas && !mugCanvas.hidden;
+  if (mugStill === undefined) mugStill = document.querySelector<HTMLImageElement>('[data-still="coffee-mug"]');
+  return (!!mugCanvas && !mugCanvas.hidden) || (!!mugStill && !mugStill.hidden);
 }
 
 /** Push a circle of radius `r` at (x, y) out of circle `c`. */

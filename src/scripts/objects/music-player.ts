@@ -337,8 +337,17 @@ export async function mountMusicPlayer(canvas: HTMLCanvasElement, options: Optio
   // The screen shows the loaded song's title and artist.
   const drawScreen = () => paintScreen(loaded?.track ?? null);
   drawScreen();
-  // The canvas's text needs the font loaded first, or it falls back for the first song.
-  document.fonts?.load(`500 16px ${fontFamily}`).then(() => loaded && drawScreen(), () => {});
+  // The canvas's text needs both screen weights loaded first, or it falls back for the first song.
+  if (document.fonts) {
+    Promise.all([document.fonts.load(`500 16px ${fontFamily}`), document.fonts.load(`400 16px ${fontFamily}`)]).then(
+      () => {
+        if (!loaded) return;
+        drawScreen();
+        wake();
+      },
+      () => {},
+    );
+  }
 
   const announce = () => {
     const t = loaded?.track;

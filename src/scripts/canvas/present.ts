@@ -243,7 +243,9 @@ export function createPresentation({ viewport, sheet, start, setDown }: Options)
       clearAfter(canvas, 'opacity');
     }
     canvas.style.opacity = '';
-    setTimeout(() => (still.hidden = true), readTime('--duration-quick'));
+    setTimeout(() => {
+      if (!canvas.dataset.contextLost) still.hidden = true;
+    }, readTime('--duration-quick'));
   };
 
   const mountObject = (obj: DeskObject) =>

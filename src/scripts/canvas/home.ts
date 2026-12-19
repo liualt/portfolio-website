@@ -119,7 +119,14 @@ export function startHome() {
     }
   }
 
-  mountDeskObjects(presentation, { viewport, sheet, state: canvas.state, onChange: (f: () => void) => onPan.push(f) }, places);
+  const watchPan = (f: () => void) => {
+    onPan.push(f);
+    return () => {
+      const i = onPan.indexOf(f);
+      if (i >= 0) onPan.splice(i, 1);
+    };
+  };
+  mountDeskObjects(presentation, { viewport, sheet, state: canvas.state, onChange: watchPan }, places);
 
   // The pen arrows draw themselves once everything has been set down.
   if (document.querySelector('[data-pointer]')) {

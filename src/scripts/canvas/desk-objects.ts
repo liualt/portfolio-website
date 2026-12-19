@@ -34,53 +34,51 @@ export function mountDeskObjects(
       arrive: 'slide' as const,
       canvas: card,
       textures: [card?.dataset.front, card?.dataset.strap],
-      load: (canvas: HTMLCanvasElement) =>
-        import('../objects/id-card').then(({ mountIdCard }) =>
-          mountIdCard(canvas, {
-            front: canvas.dataset.front ?? '',
-            strap: canvas.dataset.strap ?? '',
-            view,
-            place: places.idCard,
-            angle: HOME_CARD_ANGLE,
-          }),
-        ),
+      loadModule: () => import('../objects/id-card'),
+      mount: (mod: typeof import('../objects/id-card'), canvas: HTMLCanvasElement) =>
+        mod.mountIdCard(canvas, {
+          front: canvas.dataset.front ?? '',
+          strap: canvas.dataset.strap ?? '',
+          view,
+          place: places.idCard,
+          angle: HOME_CARD_ANGLE,
+        }),
     },
     {
       name: 'figma-badge',
       arrive: 'set-down' as const,
       canvas: document.querySelector<HTMLCanvasElement>('[data-figma-badge]'),
       textures: [] as (string | undefined)[],
-      load: (canvas: HTMLCanvasElement) =>
-        import('../objects/figma-badge').then(({ mountFigmaBadge }) => mountFigmaBadge(canvas, { view, place: places.figmaBadge })),
+      loadModule: () => import('../objects/figma-badge'),
+      mount: (mod: typeof import('../objects/figma-badge'), canvas: HTMLCanvasElement) =>
+        mod.mountFigmaBadge(canvas, { view, place: places.figmaBadge }),
     },
     {
       name: 'coffee-mug',
       arrive: 'set-down' as const,
       canvas: mug,
       textures: [mug?.dataset.latte],
-      load: (canvas: HTMLCanvasElement) =>
-        import('../objects/coffee-mug').then(({ mountCoffeeMug }) =>
-          mountCoffeeMug(canvas, { view, place: places.coffeeMug, latte: canvas.dataset.latte ?? '' }),
-        ),
+      loadModule: () => import('../objects/coffee-mug'),
+      mount: (mod: typeof import('../objects/coffee-mug'), canvas: HTMLCanvasElement) =>
+        mod.mountCoffeeMug(canvas, { view, place: places.coffeeMug, latte: canvas.dataset.latte ?? '' }),
     },
   ];
   /** Start fetching and decoding an object's textures. The object picks up the same images when it mounts. */
   const fetchTextures = (obj: (typeof objects)[number]) =>
     Promise.all(obj.textures.filter((src): src is string => !!src).map((src) => loadImage(src).catch(() => null)));
   // A still-only object still joins the opening, so its picture is set down with the rest. Its
-  // mount loads nothing and reports that nothing went live. The canvas isn't hidden, because a
-  // hidden mug canvas tells the physics there's no mug to bump into (mugSolid).
+  // mount loads nothing and reports that nothing went live.
   // ?off=objects on /test keeps every object as its still, and so does Save-Data or low memory.
   const stillOnly = isOff('objects') || frugal() ? objects.map((o) => o.name) : document.documentElement.dataset.screen === 'phone' ? STILL_ON_PHONE : [];
 
   // Each object lands as its crisp still picture so the opening and loading bar finish right away.
-  // Once the page is loaded and the opening has landed, the background queue mounts them one by
-  // one during idle while the sheet is still. Reaching for an object before its turn jumps it to
-  // the front; on slow connections objects mount only when reached for.
-  type QueueEntry = { started: () => boolean; start: () => Promise<boolean> };
+  // Once the page is loaded and the opening has landed, the background queue downloads and mounts
+  // them one by one during idle while the sheet is still. Reaching for an object before its turn
+  // jumps it to the front; on slow connections objects mount only when reached for.
+  type QueueEntry = { started: () => boolean; prefetch: () => Promise<unknown>; start: () => Promise<boolean> };
   const queue: QueueEntry[] = [];
   for (const obj of objects) {
-    const { name, arrive, canvas, load } = obj;
+    const { name, arrive, canvas } = obj;
     if (!canvas) continue;
     const still = stillOf(name);
     if (stillOnly.includes(name)) {
@@ -89,9 +87,28 @@ export function mountDeskObjects(
     }
     let trigger!: () => void;
     let triggered = false;
+    let prefetched: Promise<unknown> | null = null;
     let mounting: Promise<boolean> | null = null;
     let reach: { cancel: () => void } | null = null;
     const ready = new Promise<void>((resolve) => (trigger = resolve));
+    // Download code and textures together before initializing WebGL, so background mounting can
+    // re-check idle and pan quietness right before compiling shaders.
+    const prefetch = () => {
+      if (!prefetched) {
+        const textures = fetchTextures(obj);
+        prefetched = obj
+          .loadModule()
+          .then(async (mod) => {
+            await textures;
+            return mod;
+          })
+          .catch((err) => {
+            prefetched = null;
+            throw err;
+          });
+      }
+      return prefetched;
+    };
     const start = () => {
       if (!triggered) {
         triggered = true;
@@ -100,9 +117,9 @@ export function mountDeskObjects(
         trigger();
       }
       if (!mounting) {
-        // The textures download while the code does, rather than after it.
-        void fetchTextures(obj);
-        mounting = load(canvas).then(() => true, failed(canvas));
+        mounting = prefetch()
+          .then((mod) => (obj.mount as (m: unknown, c: HTMLCanvasElement) => Promise<unknown>)(mod, canvas))
+          .then(() => true, failed(canvas));
       }
       return mounting;
     };
@@ -115,14 +132,14 @@ export function mountDeskObjects(
         }
       : start;
     presentation.addObject(still, canvas, mount, arrive, waits);
-    if (waits) queue.push({ started: () => triggered, start });
+    if (waits) queue.push({ started: () => triggered, prefetch, start });
   }
 
   // Wait until the browser's load event has finished (progress bar done) and the opening has
   // landed, then mount the 3D objects one by one during idle while the sheet isn't panning.
   if (!slowNetwork() && queue.length) {
     let lastPan = 0;
-    view.onChange(() => (lastPan = performance.now()));
+    const stopPanWatch = view.onChange(() => (lastPan = performance.now()));
     const pageLoaded =
       document.readyState === 'complete'
         ? Promise.resolve()
@@ -141,15 +158,29 @@ export function mountDeskObjects(
         };
         check();
       });
-    Promise.all([pageLoaded, presentation.landed]).then(async () => {
-      for (const entry of queue) {
-        if (entry.started()) continue;
-        await nextIdle();
+    const waitIdleQuiet = async (stopWhen: () => boolean) => {
+      while (!stopWhen()) {
         await sheetQuiet();
-        if (entry.started()) continue;
-        await entry.start();
+        if (stopWhen()) return;
+        await nextIdle();
+        if (stopWhen()) return;
+        if (performance.now() - lastPan >= OBJECT_INTENT.panQuiet) return;
       }
-    });
+    };
+    Promise.all([pageLoaded, presentation.landed])
+      .then(async () => {
+        for (const entry of queue) {
+          if (entry.started()) continue;
+          await waitIdleQuiet(entry.started);
+          if (entry.started()) continue;
+          await entry.prefetch().catch(() => null);
+          if (entry.started()) continue;
+          await waitIdleQuiet(entry.started);
+          if (entry.started()) continue;
+          await entry.start();
+        }
+      })
+      .finally(() => stopPanWatch?.());
   }
 }
 

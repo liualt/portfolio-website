@@ -279,11 +279,13 @@ export function studioEnvironment(pmrem: THREE.PMREMGenerator, background: strin
     mesh.rotateZ(rad(spin));
     room.add(mesh);
   }
-  const target = pmrem.fromScene(room, 0.02, 0.1, 100, { size });
-  plane.dispose();
-  glowMap.dispose();
-  materials.forEach((m) => m.dispose());
-  return target;
+  try {
+    return pmrem.fromScene(room, 0.02, 0.1, 100, { size });
+  } finally {
+    plane.dispose();
+    glowMap.dispose();
+    materials.forEach((m) => m.dispose());
+  }
 }
 
 /** A studio room, as studioEnvironment draws it: its colour, its soft boxes and px per cube face. */
@@ -302,10 +304,19 @@ export function createStudios<K extends string>(renderer: THREE.WebGLRenderer, r
   let targets: THREE.WebGLRenderTarget[] = [];
   const draw = () => {
     targets.forEach((t) => t.dispose());
+    targets = [];
     const pmrem = new THREE.PMREMGenerator(renderer);
     const names = Object.keys(rooms) as K[];
-    targets = names.map((name) => studioEnvironment(pmrem, rooms[name].background, rooms[name].panels, rooms[name].size));
-    pmrem.dispose();
+    const built: THREE.WebGLRenderTarget[] = [];
+    try {
+      for (const name of names) built.push(studioEnvironment(pmrem, rooms[name].background, rooms[name].panels, rooms[name].size));
+    } catch (err) {
+      built.forEach((t) => t.dispose());
+      throw err;
+    } finally {
+      pmrem.dispose();
+    }
+    targets = built;
     apply(Object.fromEntries(names.map((name, i) => [name, targets[i].texture])) as Record<K, THREE.Texture>);
   };
   draw();
@@ -323,8 +334,8 @@ export interface SheetView {
   sheet: HTMLElement;
   /** The sheet's pan in viewport px and its scale. */
   state: () => { x: number; y: number; scale: number };
-  /** Calls back on every pan, pinch and resize, in the frame the sheet moves. */
-  onChange: (callback: () => void) => void;
+  /** Calls back on every pan, pinch and resize, in the frame the sheet moves. May return an unsubscribe function. */
+  onChange: (callback: () => void) => (() => void) | void;
 }
 
 /** Wait until the sheet and viewport have a size. A sheet that isn't laid out yet has none. */

@@ -47,6 +47,19 @@ export function createStrap(scene: THREE.Scene, { n, totalLength, ribbonW, strap
   const rPos = new Float32Array(samples * cols * 3);
   const rNormal = new Float32Array(samples * cols * 3);
   const rUv = new Float32Array(samples * cols * 2);
+  // Anchored to the tape's own fixed length rather than its live arc length, so logos never
+  // slide into or out of the crimp when a bend tightens. Because the length is fixed, the UVs
+  // never change once built.
+  for (let s = 0; s < samples; s++) {
+    const u = ((s / (samples - 1)) * totalLength) / (ribbonW * tileRatio);
+    for (let c = 0; c < cols; c++) {
+      const q = (s * cols + c) * 2;
+      rUv[q] = u;
+      // The print's top edge runs along the strap's left side as it travels, so the lettering
+      // reads forwards.
+      rUv[q + 1] = columns[c];
+    }
+  }
   const index: number[] = [];
   for (let s = 0; s < samples - 1; s++) {
     for (let c = 0; c < cols - 1; c++) {
@@ -156,9 +169,6 @@ export function createStrap(scene: THREE.Scene, { n, totalLength, ribbonW, strap
       // Across the strap, flat on the paper, then tipped up by the roll.
       const ax = -ty;
       const ay = tx;
-      // Anchored to the tape's own fixed length rather than its live arc length, so logos never
-      // slide into or out of the crimp when a bend tightens.
-      const u = (t * totalLength) / (ribbonW * tileRatio);
       for (let c = 0; c < cols; c++) {
         const off = (columns[c] - 0.5) * ribbonW;
         const o = (s * cols + c) * 3;
@@ -172,11 +182,6 @@ export function createStrap(scene: THREE.Scene, { n, totalLength, ribbonW, strap
         rNormal[o] = -ax * Math.sin(tip);
         rNormal[o + 1] = -ay * Math.sin(tip);
         rNormal[o + 2] = Math.cos(tip);
-        const q = (s * cols + c) * 2;
-        rUv[q] = u;
-        // The print's top edge runs along the strap's left side as it travels, so the lettering
-        // reads forwards.
-        rUv[q + 1] = columns[c];
       }
       // The shade. Down on screen is down in y here, so the CSS-style offset flips. Flat, the
       // whole strap's shade moves by the offset. On its edge it's a wall from the paper up, so
@@ -199,7 +204,6 @@ export function createStrap(scene: THREE.Scene, { n, totalLength, ribbonW, strap
     }
     ribbonGeometry.attributes.position.needsUpdate = true;
     ribbonGeometry.attributes.normal.needsUpdate = true;
-    ribbonGeometry.attributes.uv.needsUpdate = true;
     shadeGeometry.attributes.position.needsUpdate = true;
   }
 
