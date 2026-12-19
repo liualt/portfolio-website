@@ -24,6 +24,84 @@ export function readLogo(source: string): Logo {
   return { width: box[2], height: box[3], paths };
 }
 
+/**
+ * Each of the logo's shapes as a three.js shape, in the file's units (y down), read from its path.
+ * This does what three.js's SVGLoader does for these paths, without the 25 KB loader: moves,
+ * lines and Bézier curves, absolute and relative. The Figma file uses nothing else. An arc would
+ * need the loader's arc maths, so a path with one stops the badge loading rather than drawing a
+ * wrong shape.
+ */
+export function logoShapes(logo: Logo) {
+  return logo.paths.map(({ d }) => {
+    const path = new THREE.ShapePath();
+    const tokens = d.match(/[a-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) ?? [];
+    let i = 0;
+    const num = () => Number(tokens[i++]);
+    const numberNext = () => i < tokens.length && !/^[a-z]$/i.test(tokens[i]);
+    // Where the pen is, where this part of the path began, and the last curve's second control
+    // point with its kind, which a smooth curve (S after C, T after Q) mirrors.
+    let x = 0;
+    let y = 0;
+    let startX = 0;
+    let startY = 0;
+    let control: { x: number; y: number; kind: 'C' | 'Q' } | null = null;
+    let closed = false;
+    const mirror = (kind: 'C' | 'Q') => (control?.kind === kind ? { x: x * 2 - control.x, y: y * 2 - control.y } : { x, y });
+    while (i < tokens.length) {
+      const command = tokens[i++];
+      const type = command.toUpperCase();
+      const rel = command !== type;
+      // Anything after a close but a move carries on from where the closed part began.
+      if (closed && type !== 'M' && type !== 'Z') path.moveTo(startX, startY);
+      closed = false;
+      if (type === 'Z') {
+        if (path.currentPath) path.currentPath.autoClose = true;
+        x = startX;
+        y = startY;
+        control = null;
+        closed = true;
+        continue;
+      }
+      let first = true;
+      do {
+        const ox = rel ? x : 0;
+        const oy = rel ? y : 0;
+        if (type === 'M' || type === 'L') {
+          x = ox + num();
+          y = oy + num();
+          if (type === 'M' && first) {
+            path.moveTo(x, y);
+            startX = x;
+            startY = y;
+          } else path.lineTo(x, y);
+          control = null;
+        } else if (type === 'H' || type === 'V') {
+          if (type === 'H') x = ox + num();
+          else y = oy + num();
+          path.lineTo(x, y);
+          control = null;
+        } else if (type === 'C' || type === 'S') {
+          const c1 = type === 'C' ? { x: ox + num(), y: oy + num() } : mirror('C');
+          control = { x: ox + num(), y: oy + num(), kind: 'C' };
+          x = ox + num();
+          y = oy + num();
+          path.bezierCurveTo(c1.x, c1.y, control.x, control.y, x, y);
+        } else if (type === 'Q' || type === 'T') {
+          const c = type === 'Q' ? { x: ox + num(), y: oy + num() } : mirror('Q');
+          control = { ...c, kind: 'Q' };
+          x = ox + num();
+          y = oy + num();
+          path.quadraticCurveTo(c.x, c.y, x, y);
+        } else {
+          throw new Error(`The badge's logo path uses "${command}", which logoShapes doesn't read.`);
+        }
+        first = false;
+      } while (numberNext());
+    }
+    return path.toShapes()[0];
+  });
+}
+
 export type Point = { x: number; y: number };
 
 /**

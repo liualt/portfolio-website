@@ -19,13 +19,12 @@
 // paper at z = 0.
 
 import * as THREE from 'three';
-import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import logoSource from '../../assets/objects/figma-logo.svg?raw';
 import { Spring } from '../canvas/spring';
 import { mugSolid, pushBoxOffCircle } from '../canvas/physics';
 import { createDeskObject } from './desk-object';
-import { dome, drawLoop, inside, outline, readLogo } from './figma-badge/shape';
+import { dome, drawLoop, inside, logoShapes, outline, readLogo } from './figma-badge/shape';
 import { onSheetResize, sheetReady, studioEnvironment, sun as sunDirection, sunShadow, TurningShadow, type SheetView } from './desk';
 import { createViewBox } from './view-box';
 import { createDrag, hoverLean, land, stepSprings } from './drag';
@@ -145,7 +144,7 @@ export async function mountFigmaBadge(canvas: HTMLCanvasElement, options: FigmaB
   const rise = T * BADGE_WALL.rise;
   const floor = T / 2 - rise;
   const toWorld = (p: THREE.Vector2) => new THREE.Vector2((p.x - logo.width / 2) * s, (logo.height / 2 - p.y) * s);
-  const shapes = new SVGLoader().parse(logoSource).paths.map((path) => path.toShapes()[0]);
+  const shapes = logoShapes(logo);
   const cellPaths = logo.paths.map((p) => new Path2D(p.d));
   const probe = document.createElement('canvas').getContext('2d')!;
   const inAnotherCell = (own: number, p: THREE.Vector2) =>
