@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { BADGE_DOME, BADGE_OUTLINE } from '../../../config/figma-badge';
 
-interface Logo {
+export interface Logo {
   width: number;
   height: number;
   paths: { d: string; fill: string }[];
