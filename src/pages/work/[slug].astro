@@ -3,14 +3,25 @@ import { getCollection, render } from 'astro:content';
 import CaseStudy from '../../layouts/CaseStudy.astro';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects', ({ data }) => data.caseStudy);
-  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+  const projects = (await getCollection('projects', ({ data }) => data.caseStudy)).sort(
+    (a, b) => a.data.order - b.data.order,
+  );
+  return projects.map((project, index) => {
+    const next = projects.length > 1 ? projects[(index + 1) % projects.length] : undefined;
+    return {
+      params: { slug: project.id },
+      props: {
+        project,
+        nextProject: next ? { id: next.id, title: next.data.title } : undefined,
+      },
+    };
+  });
 }
 
-const { project } = Astro.props;
+const { project, nextProject } = Astro.props;
 const { Content } = await render(project);
 ---
 
-<CaseStudy project={project}>
+<CaseStudy project={project} nextProject={nextProject}>
   <Content />
 </CaseStudy>

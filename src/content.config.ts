@@ -19,6 +19,12 @@ const projects = defineCollection({
       caseStudy: z.boolean().default(false),
       // What the work covers, shown under its title on the canvas, such as "App design, Prototyping".
       covers: z.string().optional(),
+      // Optional case-study scan metadata shown in the top summary bar.
+      scale: z.string().optional(),
+      stack: z.string().optional(),
+      links: z.array(z.object({ label: z.string(), href: z.string() })).default([]),
+      // Optional chapter jump links shown below the metadata bar on long case studies.
+      sections: z.array(z.object({ id: z.string(), label: z.string() })).default([]),
       cover: image().optional(),
       coverAlt: z.string().optional(),
       // More prints of the work that lie on the canvas beside the cover, such as a logo next to

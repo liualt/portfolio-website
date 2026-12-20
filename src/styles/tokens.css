@@ -168,6 +168,9 @@
        blue: cool, so the warm work images and the orange lanyard stand out against it, and deep
        enough that the ink-black name has real contrast on it (settled 2026-11-26). */
     --paper: #afc4dd;
+    /* Paler, desaturated cool-grey paper for case study pages, so long reading text and light UI
+       screenshots hold crisp contrast without leaving the site's blue-grey stationery family. */
+    --paper-case: #e6ebf0;
     --paper-tile: url('../assets/textures/paper-recycled.webp');
     /* The ink mask for text printed into the paper. Made from the paper tile itself (same size, so
        it lines up): its light fibres and specks drop the ink by up to half, and a broad blur of it
@@ -239,6 +242,7 @@
 
     /* 2. Roles */
     --color-page: var(--paper);
+    --color-case-page: var(--paper-case);
     --color-text: var(--ink-warm-black);
     --color-muted: var(--graphite-mid);
     --color-name: var(--ink-warm-black);
@@ -571,6 +575,37 @@
     --viewer-bottom: calc(var(--line) * 4);
     --viewer-screen-min: 14rem;
     --work-head-gap: calc(var(--line) * 0.375);
+
+    /* Case studies: a wider editorial sheet than the plain reading column, so visual plates and
+       before/after comparisons breathe across the page while chapter headings sit in a sticky left
+       rail on desktop and stack cleanly on narrow screens. With a 66rem sheet and 21rem rail, prose
+       runs flush to the right edge of the hairline while staying under 80 characters per line. */
+    --case-width: 66rem;
+    --case-rail: 21rem;
+    --case-top: clamp(3rem, 5vw, 5rem);
+    --case-gutter: clamp(1.5rem, 3.5vw, 3.5rem);
+    --case-section-gap: clamp(2.75rem, 5.5vw, 4.75rem);
+    --case-block-gap: clamp(1.5rem, 2.75vw, 2.5rem);
+    --case-hairline: color-mix(in srgb, var(--color-text) 16%, transparent);
+    --case-chip-bg: color-mix(in srgb, var(--color-text) 7%, transparent);
+    --case-backdrop: rgb(24 23 20 / 0.8);
+    --case-figure-compact: 22rem;
+    --case-fact-min: 9.5rem;
+    --case-anchor-offset: calc(max(var(--switcher-inset), env(safe-area-inset-top)) + var(--target-min) + var(--line) / 2);
+    --case-lightbox-width: min(94vw, 88rem);
+    --case-lightbox-height: 92dvh;
+    --case-caption-padding: 0.35rem 0.65rem;
+    --case-code-size: 0.82em;
+    --case-code-padding: 0.08em 0.36em;
+    --case-list-indent: 1.25rem;
+    --case-list-gap: 0.25rem;
+    --case-heading-size: clamp(1.55rem, 1.3rem + 0.9vw, 2.05rem);
+    --case-lead-size: clamp(1.25rem, 1.12rem + 0.4vw, 1.45rem);
+    --case-body-size: 1.25rem;
+    --case-body-leading: 1.6;
+    --case-caption-size: 0.9rem;
+    --case-num-size: 0.8125rem;
+    --case-padding-slip: clamp(1.25rem, 2.5vw, 1.75rem);
     /* Opening and closing a work, on the canvas and between pages. Every transition that moves
        a print uses this time and --ease-out, so they all feel like the same hand. */
     --duration-open: 520ms;
