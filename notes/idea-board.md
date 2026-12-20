@@ -6,7 +6,7 @@ Points marked "(guideline)" come from Vercel's Web Interface Guidelines.
 
 ## Where it stands
 
-Last updated 2026-12-19.
+Last updated 2026-12-20.
 
 - The site is the canvas at `/` and the case studies. Simple view was removed on 2026-11-26.
 - On the canvas: the paper sheet, the inked name block, the intro, panning with momentum, arrow keys, Home, touch pinch and position restore. The two work sections with Eklavya's images, picking up and dropping, the full-screen view for works that aren't case studies, and the view transition into and out of case studies. The ID card, the coffee mug, the Figma badge, the résumé, the Résumé and LinkedIn slips, and the pen arrows to the work.
@@ -21,7 +21,7 @@ Last updated 2026-12-19.
 The 2026-12-03 performance and regressions audit, its plan and a handoff are in `notes/perf-audit.md`. The full 2026-12-19 portfolio, cover, case-study and internship positioning audit is in `notes/portfolio-audit.md`. The earlier 2026-12-07 review's action plan is further down this file.
 
 1. The about and contact area. Email, LinkedIn and the texture credit showed only in simple view, so the live site has none of them until it's built.
-2. The case study layout, once it's designed.
+2. Write the remaining case studies. FFCSinator and Lume are in place.
 3. The 404 page: a paper page with a link back to the canvas.
 4. The edge spring, keyboard and focus on the canvas.
 5. Wins, the pen writing and ink blot.
@@ -53,8 +53,7 @@ An outside review of the site and the work, checked against the home page on 202
 ### 2. The work itself
 
 - Redesign the Udemy, Lume and Wivme covers so each tells its own story instead of three phones in a row. Udemy crops into the study session card and course progress, with the typos fixed. Lume shows one large phone cropped at the bottom with one floating component on the green. Wivme gets one name throughout (Wivme or WISME), real topics in place of "Example topic", and a crop on the Now Playing transcript and waveform. The music player keeps three phones, since the colour change between them is the point, with its third screen's copy and times fixed. (Eklavya, in Figma. Then remake the prints.)
-- Show each work's `line` on the canvas as a one-line hook under the title. Every `line` is still a placeholder. Captions must stay on one line and `check:layout` fails on wraps, so this needs the compositions re-tuned. (Eklavya writes the lines.)
-- Build the case study layout as a 30-second scan: a strip under the cover with role, context, tools and a two-sentence problem and solution, then annotated screens, a rejected option or iteration, and final flows. This is already "Next" item 2. (Eklavya: the facts and the text.)
+- Show each work's `line` on the canvas as a one-line hook under the title. Some projects still have placeholder lines. Captions must stay on one line and `check:layout` fails on wraps, so this needs the compositions re-tuned. (Eklavya writes the lines.)
 - Use short silent loops, 3 to 6 seconds, inside case studies to show interactions such as Lume's film and book switch. No Figma embeds on the canvas or at the top of a case study. A "Try the prototype" link can go at the end. (Eklavya: the recordings and prototype links.)
 
 ### 3. Bigger changes, tried on `/test` first
@@ -114,7 +113,6 @@ Turned down: Pantone chips, a plant, a keyboard, earbuds, a drawing tablet, stic
 
 ## Open questions
 
-- **The case study layout.** The pinned screenshot, decision zooms and margin notes were scrapped on 2026-11-18. Whether handwritten notes appear in the new layout is open too.
 - **Blue sub-headings.** Eklavya may set some sub-headings in blue. Which ones and which shade aren't picked. The pale blue of the old ruled lines is too light for text, so it would need a darker version.
 - **How hackathon wins appear.** Tickets are dropped. Real photos or the certificates are options. Only exact, confirmed win names, never a count.
 - **Links inside paragraphs:** EB Garamond like the paragraph, or DM Sans like other links.
@@ -212,7 +210,7 @@ So they don't come back by accident:
 ### Hosting and pages
 
 - Cloudflare Workers with static assets, connected to the GitHub repo. `wrangler.jsonc` points it at `dist/`. The production branch is `prod`, and pushes to `dev` get preview addresses. The Namecheap domain goes under the Worker's Domains & Routes once its DNS is on Cloudflare.
-- `/` is the canvas. `/work/<project>/` is a case study: the shared top (Close, title, covers line, cover), then plain reading text until the new layout. `/test` renders the home sheet itself (`Home.astro`, with props for what's on trial, and `tuning` for the `?off=` and `?frames` tools), so it always matches the home page, and ships with the site. `/test/desk` is the tuning page for desk objects.
+- `/` is the canvas. `/work/<project>/` is a case study: the shared top (Close, title, covers line, cover), then MDX blocks chosen for the project. `/test` renders the home sheet itself (`Home.astro`, with props for what's on trial, and `tuning` for the `?off=` and `?frames` tools), so it always matches the home page, and ships with the site. `/test/desk` is the tuning page for desk objects.
 - The canvas saves the visitor's spot in `sessionStorage` and returns them there.
 
 ### Stack

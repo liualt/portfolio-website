@@ -1,10 +1,18 @@
 ---
 title: Lume
 type: product
-role: '[role]'
-line: '[one line on the problem or result]'
+role: 'Branding and UI/UX'
+line: 'I designed Lume so readers and moviegoers could pick a story to suit their mood, whether they wanted to read it or watch it.'
 covers: 'Branding, App design, 24-hour hackathon'
-years: '[year]'
+years: 'Hexathon 2026'
+scale: '10 screens'
+stack: 'Figma'
+sections:
+  - { id: moodboard, label: Moodboard }
+  - { id: clara, label: Persona research }
+  - { id: identity, label: Design choices }
+  - { id: wireframes, label: Wireframes }
+  - { id: final, label: Final screens }
 order: 1
 size: feature
 caseStudy: true
@@ -12,16 +20,67 @@ cover: ../../assets/projects/lume/cover.webp
 coverAlt: Lume wordmark beside two angled phones showing the movie and book feed and onboarding screen on a dark green background
 ---
 
-{/* Placeholder until Eklavya writes the case study. The layout for it isn't designed yet. */}
+import Passage from '../../components/case-study/Passage.astro';
+import Figure from '../../components/case-study/Figure.astro';
+import ScreenSequence from '../../components/case-study/ScreenSequence.astro';
+import mood from '../../assets/projects/lume/mood.webp';
+import persona from '../../../designs/lume/hexathon/persona.png';
+import palette from '../../../designs/lume/hexathon/palette.png';
+import wireGenres from '../../../designs/lume/hexathon/wire-genres.png';
+import wirePicks from '../../../designs/lume/hexathon/wire-picks.png';
+import genres from '../../../designs/lume/hexathon/genres.png';
+import picks from '../../../designs/lume/hexathon/picks.png';
+import two from '../../../designs/lume/hexathon/two-left.png';
+import one from '../../../designs/lume/hexathon/one-left.png';
+import thanks from '../../../designs/lume/hexathon/thanks.png';
+import watch from '../../../designs/lume/hexathon/watch.png';
+import read from '../../../designs/lume/hexathon/read.png';
+import library from '../../../designs/lume/hexathon/library.png';
+import explore from '../../../designs/lume/hexathon/explore.png';
 
-## [section heading]
+<Passage id="moodboard" title="A palette for books and films">
+  <p>I collected teal book spines, film posters and mobile layouts on one moodboard. I tried three type treatments on the same paragraph so I could compare how each one read against the dark background.</p>
+  <Figure slot="art" src={mood} alt="Lume moodboard with rows of teal books, a Truman Show poster, colour swatches, type trials and marked-up mobile references" />
+</Passage>
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+<Passage id="clara" title="What would Clara pick tonight?" beside>
+  <p>My research shaped Clara, a 27-year-old who loves both books and movies. Her favourite genres gave me a starting point, but what she wanted on a particular evening depended on her mood.</p>
+  <p>I wanted her to be able to start with a mood, even if she hadn’t decided between a book and a film.</p>
+  <Figure slot="art" src={persona} alt="Persona slide describing Clara’s need for suggestions that adapt to her interests and changes in mood" />
+</Passage>
 
-## [section heading]
+<Passage id="identity" title="Let the cover art lead" beside>
+  <p>I chose a dark teal-grey over black and left space around the covers and posters. That gave the artwork the most visual weight. I paired Lora’s italic titles with Plus Jakarta Sans for labels and controls.</p>
+  <Figure slot="art" src={palette} alt="Four swatches from dark teal-grey to pale blue alongside Lora and Plus Jakarta type samples" />
+</Passage>
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
+<Passage id="wireframes" title="Six favourites became three">
+  <p>My first wireframe asked Clara to pick three books and three movies in separate grids. What if she could name five films she loved but only one book?</p>
+  <p>To solve the cold-start problem, I needed a few preferences before Lume had any history to draw on. I combined the grids and asked for any three favourites. I’d get fewer clues about each format, but Clara could choose by recognising a cover or skip the step entirely.</p>
+  <ScreenSequence slot="art" screens={[
+    { src: wireGenres, alt: 'Wireframe with separate rows for mood and genre', caption: 'Mood and genre start as separate rows.' },
+    { src: wirePicks, alt: 'Two blank grids labelled pick 3 books u like and pick 3 movies u like', caption: 'The first draft asks for six picks.' },
+    { src: genres, alt: 'Illustrated mood and genre cards with See all and Skip', caption: 'Cover art gives each category an example.' },
+    { src: picks, alt: 'Any 3 you liked above a mixed grid of films and books with a Skip button', caption: 'One grid accepts any combination.' }
+  ]} />
+</Passage>
 
-## [section heading]
+<Passage id="final" title="What happens after each pick">
+  <p>I used the heading to show progress. Each tap checks a cover and counts down the remaining picks, so the grid stays in place.</p>
+  <ScreenSequence slot="art" screens={[
+    { src: two, alt: 'One selected cover with the heading Any 2 more' },
+    { src: one, alt: 'Two selected covers with the heading Any 1 more' },
+    { src: thanks, alt: 'Three selected covers under Thank you' }
+  ]} />
+</Passage>
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit in voluptate velit esse.
+<Passage id="modes" title="One feed, two ways to browse">
+  <p>The floating Watch and Read switch changes the recommendations without moving the navigation. In Read mode, Clara can see book suggestions based on films she’s watched alongside suggestions based on books she’s read.</p>
+  <ScreenSequence slot="art" screens={[
+    { src: watch, alt: 'Watch feed with a featured film, Watchlist button and rows based on watches and preferences', caption: 'Watch leads with one film and a way to save it.' },
+    { src: read, alt: 'Read feed featuring The London Pigeon Wars and a Readlist button', caption: 'Read keeps the same layout and changes the save action.' },
+    { src: explore, alt: 'Explore grid with Thrillers, Feel-good and Shared filters', caption: 'Explore lets Clara browse by mood or genre.' },
+    { src: library, alt: 'Library showing book covers stacked into lists', caption: 'The library separates Want to read from Currently reading.' }
+  ]} />
+  <p slot="after">I designed the brand and ten screens in 24 hours. Lume won Best Freshers at Hexathon 2026.</p>
+</Passage>

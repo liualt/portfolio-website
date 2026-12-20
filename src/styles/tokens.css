@@ -597,6 +597,8 @@
     --case-chip-bg: color-mix(in srgb, var(--color-text) 7%, transparent);
     --case-backdrop: rgb(24 23 20 / 0.8);
     --case-figure-compact: 22rem;
+    --case-screen-max: 17rem;
+    --case-screen-gap: clamp(0.75rem, 2vw, 1.5rem);
     --case-fact-min: 9.5rem;
     --case-anchor-offset: calc(max(var(--switcher-inset), env(safe-area-inset-top)) + var(--target-min) + var(--line) / 2);
     --case-lightbox-width: min(94vw, 88rem);
