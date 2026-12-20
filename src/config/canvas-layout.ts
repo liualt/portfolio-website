@@ -112,9 +112,9 @@ export const CANVAS_AREAS: AreaPlace[] = [
     top: SECTION_TOP,
     rows: [
       [
+        { slug: 'lume', rotate: 0.8 },
         { slug: 'udemy-redesign', rotate: -0.6 },
         { slug: 'music-player', rotate: -0.9 },
-        { slug: 'lume', rotate: 0.8 },
       ],
       [
         { slug: 'wivme', rotate: 0.5 },
