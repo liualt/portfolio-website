@@ -118,7 +118,7 @@ const hasSections = d.sections.length > 0;
   <dialog class="lightbox" aria-label="Full-size screenshot">
     <div class="lightbox-inner">
       <button type="button" class="lightbox-close" data-lightbox-close>Close</button>
-      <img class="lightbox-img" src="" alt="" />
+      <img class="lightbox-img" alt="" />
       <p class="lightbox-caption"></p>
     </div>
   </dialog>
@@ -128,14 +128,17 @@ const hasSections = d.sections.length > 0;
   // Close works like the full-screen view's: coming from the canvas, it goes back, so the canvas
   // returns as it was left and the cover shrinks back into its print. Opened any other way (a
   // shared link), it's a plain link to the canvas.
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-close]')) {
-    link.addEventListener('click', (e) => {
-      const ref = document.referrer && new URL(document.referrer);
-      if (ref && ref.origin === location.origin && ref.pathname === '/' && history.length > 1) {
-        e.preventDefault();
-        history.back();
-      }
-    });
+  const ref = document.referrer && new URL(document.referrer);
+  if (ref && ref.origin === location.origin && ref.pathname === '/' && history.length > 1) {
+    // Keep the desk one step back even after several chapter jumps.
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-close], a[href^="#"]')) {
+      link.addEventListener('click', (event) => {
+        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (link.hasAttribute('data-close')) history.back();
+        else location.replace(link.href);
+      });
+    }
   }
 
   // Click-to-zoom lightbox for dense UI screenshots. Uses native <dialog> for focus trapping and
@@ -150,7 +153,7 @@ const hasSections = d.sections.length > 0;
       trigger.addEventListener('click', () => {
         const img = trigger.querySelector('img');
         if (!img) return;
-        dialogImg.src = img.currentSrc || img.src;
+        dialogImg.src = img.src;
         dialogImg.alt = img.alt;
         dialogCaption.textContent = trigger.dataset.zoomCaption || img.alt || '';
         dialog.showModal();
@@ -173,7 +176,12 @@ const hasSections = d.sections.length > 0;
       --color-page: var(--color-case-page);
     }
 
+    :global(html:has(.lightbox[open])) {
+      overflow: hidden;
+    }
+
     .page {
+      overflow-wrap: anywhere;
       min-height: 100dvh;
       width: min(100% - var(--margin-x) * 2, var(--case-width));
       margin-inline: auto;
@@ -202,7 +210,7 @@ const hasSections = d.sections.length > 0;
 
     .facts {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--case-fact-min)), 1fr));
       gap: calc(var(--line) * 0.5) var(--case-gutter);
       margin-top: calc(var(--line) * 0.85);
       padding-block: calc(var(--line) * 0.5);
@@ -233,6 +241,9 @@ const hasSections = d.sections.length > 0;
 
     .fact-links a,
     .jump a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--target-min);
       color: var(--color-link);
       text-decoration: underline;
       text-underline-offset: var(--underline-offset);
@@ -260,11 +271,6 @@ const hasSections = d.sections.length > 0;
       margin-top: calc(var(--line) * 0.95);
       background: transparent;
       cursor: pointer;
-    }
-
-    .cover-trigger:focus-visible {
-      outline: var(--focus-width) solid var(--color-focus);
-      outline-offset: var(--focus-offset);
     }
 
     .cover {
@@ -331,12 +337,13 @@ const hasSections = d.sections.length > 0;
     }
 
     .lightbox {
-      max-width: min(94vw, 88rem);
-      max-height: 92dvh;
+      max-width: var(--case-lightbox-width);
+      max-height: var(--case-lightbox-height);
       padding: 0;
       border: 0;
       background: transparent;
-      overflow: visible;
+      overflow: auto;
+      overscroll-behavior: contain;
     }
 
     .lightbox::backdrop {
@@ -344,6 +351,9 @@ const hasSections = d.sections.length > 0;
     }
 
     .lightbox-inner {
+      max-height: var(--case-lightbox-height);
+      grid-template-rows: auto minmax(var(--target-min), 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
       display: grid;
       gap: calc(var(--line) * 0.45);
       justify-items: end;
@@ -362,8 +372,10 @@ const hasSections = d.sections.length > 0;
 
     .lightbox-img {
       display: block;
-      max-width: min(94vw, 88rem);
-      max-height: calc(88dvh - 5rem);
+      justify-self: center;
+      max-width: 100%;
+      max-height: 100%;
+      min-height: 0;
       width: auto;
       height: auto;
       border-radius: var(--radius-print);
@@ -374,7 +386,7 @@ const hasSections = d.sections.length > 0;
       justify-self: start;
       margin: 0;
       max-width: var(--measure);
-      padding: 0.35rem 0.65rem;
+      padding: var(--case-caption-padding);
       background: var(--color-surface);
       color: var(--color-text);
       font: var(--case-caption-size) / 1.4 var(--font-ui);

@@ -589,7 +589,16 @@
     --case-hairline: color-mix(in srgb, var(--color-text) 16%, transparent);
     --case-chip-bg: color-mix(in srgb, var(--color-text) 7%, transparent);
     --case-backdrop: rgb(24 23 20 / 0.8);
-    --case-figure-narrow: 44rem;
+    --case-figure-compact: 22rem;
+    --case-fact-min: 9.5rem;
+    --case-anchor-offset: calc(max(var(--switcher-inset), env(safe-area-inset-top)) + var(--target-min) + var(--line) / 2);
+    --case-lightbox-width: min(94vw, 88rem);
+    --case-lightbox-height: 92dvh;
+    --case-caption-padding: 0.35rem 0.65rem;
+    --case-code-size: 0.82em;
+    --case-code-padding: 0.08em 0.36em;
+    --case-list-indent: 1.25rem;
+    --case-list-gap: 0.25rem;
     --case-heading-size: clamp(1.55rem, 1.3rem + 0.9vw, 2.05rem);
     --case-lead-size: clamp(1.25rem, 1.12rem + 0.4vw, 1.45rem);
     --case-body-size: 1.25rem;
