@@ -2,7 +2,7 @@
 
 How the site looks, moves and reads, and every design decision that's settled. Ideas and open questions are in `notes/idea-board.md`. Pages, stack and build phases are in `notes/PLAN.md`. When a design value is settled, it goes into this file and `src/styles/tokens.css` in the same session, replacing the old rule.
 
-The site is paper. The canvas is a sheet of flecked paper you move around. The case studies are plain pages in the same paper colour, with no texture, so they load fast and keep the focus on the work. Handwriting appears only where a person would write by hand. Everything a visitor has to read is plain print.
+The site is paper. The canvas is a sheet of flecked airmail-blue paper you move around. The case studies are plain pages on a paler cool-grey paper stock (`--paper-case`), with no texture, so they load fast and keep reading text and light UI screenshots crisp. Handwriting appears only where a person would write by hand. Everything a visitor has to read is plain print.
 
 ## Colour
 
@@ -10,7 +10,8 @@ Components use the role tokens in the right column, never raw values.
 
 | Raw value | Hex | Role token | Use |
 |---|---|---|---|
-| `--paper` | `#dde6ee` | `--color-page` | Every page. Airmail blue, picked on 2026-11-19. It's cool, so the warm work images and the orange lanyard stand out against it, and it keeps the page away from the cream-and-serif AI look. On the canvas it tints the texture through `multiply`. |
+| `--paper` | `#afc4dd` | `--color-page` | The canvas sheet. Deep airmail blue, settled 2026-11-26. It's cool, so the warm work images and the orange lanyard stand out against it, and it keeps the page away from the cream-and-serif AI look. On the canvas it tints the texture through `multiply`. |
+| `--paper-case` | `#e6ebf0` | `--color-case-page` | Case study pages only (overriding `--color-page` via `:root:has(.case-page)`). Paler, desaturated cool-grey stationery so long reading copy and light product screenshots hold crisp contrast. |
 | `--ink-warm-black` | `#2b2a26` | `--color-text`, `--color-heading`, `--color-name`, `--color-role` | Reading text, every heading, the name, the role line and case study titles. |
 | `--graphite-6b` | `#2e2e2e` | `--color-intro`, `--color-link` | The short intro under the name, and links. |
 | `--graphite-mid` | `#3f3f3f` | `--color-muted` | Small secondary text: card meta, credits. Darkened from `#4b4b4b` on 2026-12-06 so it holds WCAG 2.2 AA (4.5:1) over the recycled paper's dark flecks. |
@@ -46,7 +47,7 @@ Components use the role tokens in the right column, never raw values.
 
 - The paper is deep airmail blue, `--paper: #afc4dd` (since 2026-11-26). Only the canvas sheet has texture: the recycled board tile, `src/assets/textures/paper-recycled.webp`, from ambientCG Paper002 (CC0), at `--paper-grain: 0.92`, tinted by `--paper` through `multiply` with a wash of plain paper over it. The deeper stock lets most of the flecks show without reading as dirt. Never cream or yellow. Slate, celadon, lilac, blush and a paler airmail were tried and dropped, and so were wood and bookcloth grounds: the wood didn't look real, and Eklavya prefers paper. No folds, no age, no ruled lines.
 - Nothing is printed over the paper. The 2rem unit the work layout snaps to isn't drawn. The dot grid was dropped on 2026-11-18, and grids and ruled lines stay out because a reference site uses a grid.
-- The case studies are flat `--color-page`. Decided 2026-11-18: the texture looked bad on a plain page, and skipping it saves visitors on slow connections the 110 KB tile.
+- The case studies are flat `--color-case-page` (`#e6ebf0`), with no texture. Skipping the texture saves visitors on slow connections the 110 KB tile, and the paler stock keeps long copy and light UI screenshots legible.
 - The sheet ends in the feathered edge of handmade paper, a deckle. Up to `--canvas-edge` of black shows past it when the visitor pans there. The edge waves gently and frays finely, and must never look torn. It's one image drawn as a border (`--deckle-image`, `--deckle-width` 6rem), baked once, so it costs nothing when the sheet repaints. It sits under the prints, so a print dragged past the edge hangs over the black. No spiral holes.
 - The old `/test` tuner had fine paper, recycled board, mottled and cold-press, with colour presets, folds and age. It was retired on 2026-11-26, and its textures stay in `public/textures/` and `src/data/test-papers.json`. Mottled is ambientCG Paper006 and fine is Paper001. Photo papers were tried and dropped.
 - Credit every texture Eklavya didn't make. Paper002 is CC0 and credited in the README. Since simple view went (2026-11-26) the live site shows no credits; where they go is open.
@@ -128,11 +129,11 @@ All three were tried on `/test` first and are on the home page now.
 
 ## Case studies
 
-- Same fonts as the canvas, set on a paler, desaturated cool-grey paper (`--paper-case: #e6ebf0`, `--color-case-page`) and a wider editorial frame (`--case-width: 68rem`) so long reading copy (`--case-body-size: 1.25rem`) and light UI screenshots hold crisp contrast (since 2026-12-20).
-- The top keeps `WorkHead.astro` (Close top right, italic EB Garamond title, covers line), followed by a one-line thesis (`--case-lead-size`) and a hairline-ruled metadata row in DM Sans (role, timeline, scale, stack and links) before the full-width cover or hero plate.
-- Chapters (`Chapter.astro`) separate with a hairline rule (`--case-hairline`) and sit on a two-column desktop grid: a left rail (`--case-rail`, `20rem`) holding a tabular chapter number and EB Garamond heading, and a full-width prose column beside it that aligns cleanly to the right edge of the hairline rule. On narrower screens they stack cleanly.
-- Visual blocks (`Figure.astro`, `BeforeAfter.astro`) span the full `--case-width` with square print corners (`--radius-print`), resting print shadow (`--shadow-rest-print`) and DM Sans captions (`--case-caption-size`). Trade-off callouts (`Decision.astro`) sit on `--color-surface` (`#fffaf0`) with a left ink hairline (`--case-slip-border`) like a tipped-in stationery note.
-- Each case study has its own URL. From the canvas, the clicked print grows into its cover through a view transition, and Close or the back button goes back to the canvas as it was left, with the cover shrinking into its print. Opened from a shared link, it's a normal page and Close links to the canvas. Browsers without view transitions just change page.
+- Same fonts as the canvas, set on a paler, desaturated cool-grey paper (`--paper-case: #e6ebf0`, `--color-case-page`) and a `66rem` editorial frame (`--case-width`) so long reading copy (`--case-body-size: 1.25rem`) and light UI screenshots hold crisp contrast (settled 2026-12-20).
+- The top keeps `WorkHead.astro` (Close top right, italic EB Garamond title, covers line), followed by a one-line thesis (`--case-lead-size`), a hairline-ruled metadata row in DM Sans (role, timeline, scale, stack and links), an optional chapter jump row, and the full-width cover or hero plate.
+- Chapters (`Chapter.astro`) separate with a hairline rule (`--case-hairline`) and sit on a two-column desktop grid: a sticky left rail (`--case-rail`, `21rem`) holding a short chapter label and EB Garamond heading, and a right prose column that runs flush to the right edge of the hairline while staying under 80 characters per line. Visual plates (`slot="wide"`) can interleave between opening problem framing and follow-up reasoning (`slot="after"`). Inline UI-label `<code>` spans render in DM Sans on `--case-chip-bg`.
+- Visual blocks (`Figure.astro`, `BeforeAfter.astro`) span `--case-width` (or `--case-figure-narrow` when `narrow` is set) with square print corners (`--radius-print`), resting print shadow (`--shadow-rest-print`), DM Sans captions (`--case-caption-size`), and click-to-zoom inspection in a native `<dialog>` lightbox. Trade-off callouts (`Decision.astro`) sit on `--color-surface` (`#fffaf0`) with `--shadow-rest-print` and no border, matching the desk's paper slips.
+- The bottom footer links back to the desk and to the next case study. From the canvas, the clicked print grows into its cover through a view transition, and Close or the back button goes back to the canvas as it was left, with the cover shrinking into its print. Opened from a shared link, it's a normal page and Close links to the canvas. Browsers without view transitions just change page.
 
 ## Sizes and screens
 

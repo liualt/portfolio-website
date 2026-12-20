@@ -1,8 +1,8 @@
 ---
 // A case study page. It opens the same way as the full-screen view on the canvas: a Close link in
-// the corner, the title and covers line, then a concise scan header (thesis and metadata) and the
-// cover. Coming from the canvas, the browser grows the clicked print into this cover (the view
-// transition in Base.astro), and Close runs it back.
+// the corner, the title and covers line, then a concise scan header (thesis, metadata, optional
+// chapter jump row) and the hero cover. Coming from the canvas, the browser grows the clicked print
+// into this cover (the view transition in Base.astro), and Close runs it back.
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import Base from './Base.astro';
@@ -11,9 +11,10 @@ import { site } from '../data/site';
 
 interface Props {
   project: CollectionEntry<'projects'>;
+  nextProject?: { id: string; title: string };
 }
 
-const { project } = Astro.props;
+const { project, nextProject } = Astro.props;
 const d = project.data;
 const isReal = (value?: string) => Boolean(value && !value.startsWith('['));
 const hasThesis = isReal(d.line);
@@ -25,6 +26,7 @@ const metaItems = [
 ].filter((item): item is { label: string; value: string } => Boolean(item));
 const hasLinks = d.links.length > 0;
 const showStrip = metaItems.length > 0 || hasLinks;
+const hasSections = d.sections.length > 0;
 ---
 
 <Base title={`${d.title}, a case study by ${site.name}`}>
@@ -61,20 +63,38 @@ const showStrip = metaItems.length > 0 || hasLinks;
           </dl>
         )
       }
+
+      {
+        hasSections && (
+          <nav class="jump" aria-label="Case study sections">
+            {d.sections.map((section) => (
+              <a href={`#${section.id}`}>{section.label}</a>
+            ))}
+          </nav>
+        )
+      }
     </div>
 
     {
       d.cover && (
-        <Image
-          class="cover"
-          src={d.cover}
-          alt={d.coverAlt ?? ''}
-          widths={[800, 1600, 2400]}
-          sizes="(min-width: 72rem) 72rem, 100vw"
-          loading="eager"
-          fetchpriority="high"
-          style={`view-transition-name: work-${project.id}`}
-        />
+        <button
+          type="button"
+          class="cover-trigger"
+          data-zoomable
+          data-zoom-caption={d.coverAlt ?? d.title}
+          aria-label={`Inspect full size: ${d.coverAlt ?? d.title}`}
+        >
+          <Image
+            class="cover"
+            src={d.cover}
+            alt={d.coverAlt ?? ''}
+            widths={[800, 1600, 2400]}
+            sizes="(min-width: 72rem) 72rem, 100vw"
+            loading="eager"
+            fetchpriority="high"
+            style={`view-transition-name: work-${project.id}`}
+          />
+        </button>
       )
     }
 
@@ -84,8 +104,23 @@ const showStrip = metaItems.length > 0 || hasLinks;
 
     <footer class="end">
       <a class="end-link" href="/" data-close>Back to desk</a>
+      {
+        nextProject && (
+          <a class="end-link" href={`/work/${nextProject.id}`}>
+            Next: {nextProject.title}
+          </a>
+        )
+      }
     </footer>
   </main>
+
+  <dialog class="lightbox" aria-label="Full-size screenshot">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" data-lightbox-close>Close</button>
+      <img class="lightbox-img" src="" alt="" />
+      <p class="lightbox-caption"></p>
+    </div>
+  </dialog>
 </Base>
 
 <script>
@@ -99,6 +134,31 @@ const showStrip = metaItems.length > 0 || hasLinks;
         e.preventDefault();
         history.back();
       }
+    });
+  }
+
+  // Click-to-zoom lightbox for dense UI screenshots. Uses native <dialog> for focus trapping and
+  // Escape handling without pulling in a library.
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.lightbox');
+  const dialogImg = dialog?.querySelector<HTMLImageElement>('.lightbox-img');
+  const dialogCaption = dialog?.querySelector<HTMLParagraphElement>('.lightbox-caption');
+  const closeBtn = dialog?.querySelector<HTMLButtonElement>('[data-lightbox-close]');
+
+  if (dialog && dialogImg && dialogCaption) {
+    for (const trigger of document.querySelectorAll<HTMLButtonElement>('[data-zoomable]')) {
+      trigger.addEventListener('click', () => {
+        const img = trigger.querySelector('img');
+        if (!img) return;
+        dialogImg.src = img.currentSrc || img.src;
+        dialogImg.alt = img.alt;
+        dialogCaption.textContent = trigger.dataset.zoomCaption || img.alt || '';
+        dialog.showModal();
+      });
+    }
+
+    closeBtn?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
     });
   }
 </script>
@@ -116,7 +176,7 @@ const showStrip = metaItems.length > 0 || hasLinks;
       min-height: 100dvh;
       width: min(100% - var(--margin-x) * 2, var(--case-width));
       margin-inline: auto;
-      padding-block: var(--viewer-top) var(--viewer-bottom);
+      padding-block: var(--case-top) var(--viewer-bottom);
     }
 
     .opening {
@@ -124,11 +184,11 @@ const showStrip = metaItems.length > 0 || hasLinks;
     }
 
     .thesis {
-      margin-top: calc(var(--line) * 0.75);
-      max-width: 46ch;
+      margin-top: calc(var(--line) * 0.55);
+      max-width: 48ch;
       font-family: var(--font-text);
       font-size: var(--case-lead-size);
-      line-height: 1.38;
+      line-height: 1.35;
       color: var(--color-text);
       text-wrap: pretty;
     }
@@ -136,9 +196,9 @@ const showStrip = metaItems.length > 0 || hasLinks;
     .facts {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-      gap: calc(var(--line) * 0.6) var(--case-gutter);
-      margin-top: var(--case-block-gap);
-      padding-block: calc(var(--line) * 0.65);
+      gap: calc(var(--line) * 0.5) var(--case-gutter);
+      margin-top: calc(var(--line) * 0.85);
+      padding-block: calc(var(--line) * 0.5);
       border-top: 1px solid var(--case-hairline);
       border-bottom: 1px solid var(--case-hairline);
     }
@@ -153,33 +213,57 @@ const showStrip = metaItems.length > 0 || hasLinks;
     }
 
     .fact dd {
-      margin: calc(var(--line) * 0.15) 0 0;
-      font: var(--step-small) / 1.4 var(--font-ui);
+      margin: calc(var(--line) * 0.12) 0 0;
+      font: var(--step-small) / 1.35 var(--font-ui);
       color: var(--color-text);
     }
 
     .fact-links {
       display: flex;
       flex-wrap: wrap;
-      gap: calc(var(--line) * 0.3) calc(var(--line) * 0.75);
+      gap: calc(var(--line) * 0.25) calc(var(--line) * 0.75);
     }
 
-    .fact-links a {
+    .fact-links a,
+    .jump a {
       color: var(--color-link);
       text-decoration: underline;
       text-underline-offset: var(--underline-offset);
       text-decoration-thickness: var(--underline-thickness);
     }
 
-    .fact-links a:hover {
+    .fact-links a:hover,
+    .jump a:hover {
       text-decoration-thickness: var(--underline-thickness-hover);
+    }
+
+    .jump {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(var(--line) * 0.25) calc(var(--line) * 0.9);
+      margin-top: calc(var(--line) * 0.55);
+      font: var(--case-caption-size) / 1.4 var(--font-ui);
+    }
+
+    .cover-trigger {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      margin-top: calc(var(--line) * 0.95);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .cover-trigger:focus-visible {
+      outline: var(--focus-width) solid var(--color-focus);
+      outline-offset: var(--focus-offset);
     }
 
     .cover {
       display: block;
       width: 100%;
       height: auto;
-      margin-top: var(--case-block-gap);
       border-radius: var(--radius-print);
       box-shadow: var(--shadow-rest-print);
     }
@@ -215,6 +299,10 @@ const showStrip = metaItems.length > 0 || hasLinks;
     }
 
     .end {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--line);
       margin-top: var(--case-section-gap);
       padding-top: calc(var(--line) * 0.9);
       border-top: 1px solid var(--case-hairline);
@@ -233,6 +321,57 @@ const showStrip = metaItems.length > 0 || hasLinks;
 
     .end-link:hover {
       text-decoration-thickness: var(--underline-thickness-hover);
+    }
+
+    .lightbox {
+      max-width: min(94vw, 88rem);
+      max-height: 92dvh;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      overflow: visible;
+    }
+
+    .lightbox::backdrop {
+      background: var(--case-backdrop);
+    }
+
+    .lightbox-inner {
+      display: grid;
+      gap: calc(var(--line) * 0.45);
+      justify-items: end;
+    }
+
+    .lightbox-close {
+      min-height: var(--target-min);
+      padding: 0 var(--switcher-padding);
+      border: 0;
+      border-radius: var(--radius-patch);
+      background: var(--color-surface);
+      color: var(--color-heading);
+      font: 500 var(--step-small) / 1 var(--font-ui);
+      cursor: pointer;
+    }
+
+    .lightbox-img {
+      display: block;
+      max-width: min(94vw, 88rem);
+      max-height: calc(88dvh - 5rem);
+      width: auto;
+      height: auto;
+      border-radius: var(--radius-print);
+      box-shadow: var(--shadow-lifted);
+    }
+
+    .lightbox-caption {
+      justify-self: start;
+      margin: 0;
+      max-width: var(--measure);
+      padding: 0.35rem 0.65rem;
+      background: var(--color-surface);
+      color: var(--color-text);
+      font: var(--case-caption-size) / 1.4 var(--font-ui);
+      border-radius: var(--radius-print);
     }
   }
 </style>

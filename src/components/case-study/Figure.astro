@@ -1,5 +1,6 @@
 ---
-// A full-width (or optional 2-up) printed plate inside a case study, with a DM Sans caption.
+// A full-width (or optional 2-up, narrow, or compact) printed plate inside a case study, with a
+// DM Sans caption. Clicking opens the page lightbox so dense UI details can be inspected full size.
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
@@ -11,15 +12,36 @@ interface Props {
   alt2?: string;
   eager?: boolean;
   compact?: boolean;
+  narrow?: boolean;
 }
 
-const { src, alt, caption, src2, alt2 = '', eager = false, compact = false } = Astro.props;
+const {
+  src,
+  alt,
+  caption,
+  src2,
+  alt2 = '',
+  eager = false,
+  compact = false,
+  narrow = false,
+} = Astro.props;
 const pair = Boolean(src2);
 ---
 
-<figure class="figure" data-pair={pair || undefined} data-compact={compact || undefined}>
+<figure
+  class="figure"
+  data-pair={pair || undefined}
+  data-compact={compact || undefined}
+  data-narrow={narrow || undefined}
+>
   <div class="figure-frames">
-    <div class="figure-frame">
+    <button
+      type="button"
+      class="figure-frame"
+      data-zoomable
+      data-zoom-caption={caption ?? alt}
+      aria-label={`Inspect full size: ${alt}`}
+    >
       <Image
         src={src}
         alt={alt}
@@ -29,10 +51,16 @@ const pair = Boolean(src2);
         fetchpriority={eager ? 'high' : undefined}
         decoding={eager ? 'sync' : 'async'}
       />
-    </div>
+    </button>
     {
       src2 && (
-        <div class="figure-frame">
+        <button
+          type="button"
+          class="figure-frame"
+          data-zoomable
+          data-zoom-caption={caption ?? alt2}
+          aria-label={`Inspect full size: ${alt2}`}
+        >
           <Image
             src={src2}
             alt={alt2}
@@ -41,7 +69,7 @@ const pair = Boolean(src2);
             loading="lazy"
             decoding="async"
           />
-        </div>
+        </button>
       )
     }
   </div>
@@ -60,6 +88,10 @@ const pair = Boolean(src2);
       max-width: min(100%, 22rem);
     }
 
+    .figure[data-narrow] {
+      max-width: min(100%, var(--case-figure-narrow));
+    }
+
     .figure-frames {
       display: grid;
       grid-template-columns: 1fr;
@@ -74,10 +106,20 @@ const pair = Boolean(src2);
     }
 
     .figure-frame {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
       overflow: hidden;
       border-radius: var(--radius-print);
       box-shadow: var(--shadow-rest-print);
       background: var(--color-placeholder);
+      cursor: pointer;
+    }
+
+    .figure-frame:focus-visible {
+      outline: var(--focus-width) solid var(--color-focus);
+      outline-offset: var(--focus-offset);
     }
 
     .figure-frame :global(img) {

@@ -577,17 +577,21 @@
     --work-head-gap: calc(var(--line) * 0.375);
 
     /* Case studies: a wider editorial sheet than the plain reading column, so visual plates and
-       before/after comparisons breathe across the page while chapter headings sit in a left rail
-       on desktop and stack cleanly on narrow screens. */
-    --case-width: 68rem;
-    --case-rail: 20rem;
+       before/after comparisons breathe across the page while chapter headings sit in a sticky left
+       rail on desktop and stack cleanly on narrow screens. With a 66rem sheet and 21rem rail, prose
+       runs flush to the right edge of the hairline while staying under 80 characters per line. */
+    --case-width: 66rem;
+    --case-rail: 21rem;
+    --case-top: clamp(3rem, 5vw, 5rem);
     --case-gutter: clamp(1.5rem, 3.5vw, 3.5rem);
-    --case-section-gap: clamp(3rem, 6vw, 5rem);
-    --case-block-gap: clamp(1.75rem, 3vw, 2.75rem);
+    --case-section-gap: clamp(2.75rem, 5.5vw, 4.75rem);
+    --case-block-gap: clamp(1.5rem, 2.75vw, 2.5rem);
     --case-hairline: color-mix(in srgb, var(--color-text) 16%, transparent);
-    --case-slip-border: color-mix(in srgb, var(--color-text) 28%, transparent);
-    --case-heading-size: clamp(1.65rem, 1.35rem + 1vw, 2.15rem);
-    --case-lead-size: clamp(1.3rem, 1.15rem + 0.45vw, 1.5rem);
+    --case-chip-bg: color-mix(in srgb, var(--color-text) 7%, transparent);
+    --case-backdrop: rgb(24 23 20 / 0.8);
+    --case-figure-narrow: 44rem;
+    --case-heading-size: clamp(1.55rem, 1.3rem + 0.9vw, 2.05rem);
+    --case-lead-size: clamp(1.25rem, 1.12rem + 0.4vw, 1.45rem);
     --case-body-size: 1.25rem;
     --case-body-leading: 1.6;
     --case-caption-size: 0.9rem;

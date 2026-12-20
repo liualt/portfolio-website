@@ -1,7 +1,7 @@
 ---
 // A tipped-in stationery note for a key UX trade-off or engineering decision.
-// Uses the warm paper-slip surface with square corners and a left ink hairline so it belongs to
-// the same paper world as the résumé and desk slips.
+// Uses the warm paper-slip surface with square corners and the prints' resting shadow so it
+// belongs to the same physical paper world as the résumé and desk slips, without blockquote chrome.
 interface Props {
   label?: string;
   title: string;
@@ -24,7 +24,6 @@ const { label = 'Trade-off', title } = Astro.props;
       margin-top: calc(var(--line) * 0.9);
       padding: var(--case-padding-slip);
       background: var(--color-surface);
-      border-left: 2px solid var(--case-slip-border);
       border-radius: var(--radius-print);
       box-shadow: var(--shadow-rest-print);
     }
