@@ -10,7 +10,7 @@ const { screens } = Astro.props;
 ---
 
 <div class="screens">
-  <ol class="sequence" role="list">
+  <ol class="sequence" role="list" data-count={screens.length}>
     {screens.map((screen) => <li><Figure {...screen} /></li>)}
   </ol>
 </div>
@@ -30,12 +30,17 @@ const { screens } = Astro.props;
       margin: 0;
     }
 
-    .sequence:has(> :nth-child(3):last-child) {
+    .sequence[data-count="2"] {
+      max-width: calc(2 * var(--case-screen-max) + var(--case-screen-gap));
+      margin-inline: auto;
+    }
+
+    .sequence[data-count="3"] {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     @container (min-width: 44rem) {
-      .sequence {
+      .sequence[data-count="4"] {
         grid-template-columns: repeat(4, minmax(0, 1fr));
       }
     }

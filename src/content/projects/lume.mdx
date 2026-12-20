@@ -10,9 +10,14 @@ stack: 'Figma'
 sections:
   - { id: moodboard, label: Moodboard }
   - { id: clara, label: Persona research }
-  - { id: identity, label: Design choices }
+  - { id: identity, label: Design reasoning }
   - { id: wireframes, label: Wireframes }
-  - { id: final, label: Final screens }
+  - { id: architecture, label: Navigation }
+  - { id: onboarding, label: Onboarding }
+  - { id: states, label: Selection feedback }
+  - { id: feeds, label: Watch & Read }
+  - { id: discovery, label: 'Explore, detail & library' }
+  - { id: limits, label: Open issues }
 order: 1
 size: feature
 caseStudy: true
@@ -25,7 +30,14 @@ import Figure from '../../components/case-study/Figure.astro';
 import ScreenSequence from '../../components/case-study/ScreenSequence.astro';
 import mood from '../../assets/projects/lume/mood.webp';
 import persona from '../../../designs/lume/hexathon/persona.png';
+import needs from '../../../designs/lume/hexathon/needs.png';
 import palette from '../../../designs/lume/hexathon/palette.png';
+import wire1 from '../../../designs/lume/hexathon/wire1.png';
+import wire2 from '../../../designs/lume/hexathon/wire2.png';
+import wire3 from '../../../designs/lume/hexathon/wire3.png';
+import wire4 from '../../../designs/lume/hexathon/wire4.png';
+import wire5 from '../../../designs/lume/hexathon/wire5.png';
+import intro from '../../../designs/lume/hexathon/intro.png';
 import wireGenres from '../../../designs/lume/hexathon/wire-genres.png';
 import wirePicks from '../../../designs/lume/hexathon/wire-picks.png';
 import genres from '../../../designs/lume/hexathon/genres.png';
@@ -35,52 +47,127 @@ import one from '../../../designs/lume/hexathon/one-left.png';
 import thanks from '../../../designs/lume/hexathon/thanks.png';
 import watch from '../../../designs/lume/hexathon/watch.png';
 import read from '../../../designs/lume/hexathon/read.png';
-import library from '../../../designs/lume/hexathon/library.png';
 import explore from '../../../designs/lume/hexathon/explore.png';
+import search from '../../../designs/lume/hexathon/search.png';
+import detail from '../../../designs/lume/hexathon/detail.png';
+import library from '../../../designs/lume/hexathon/library.png';
 
-<Passage id="moodboard" title="A palette for books and films">
-  <p>I collected teal book spines, film posters and mobile layouts on one moodboard. I tried three type treatments on the same paragraph so I could compare how each one read against the dark background.</p>
-  <Figure slot="art" src={mood} alt="Lume moodboard with rows of teal books, a Truman Show poster, colour swatches, type trials and marked-up mobile references" />
+<Passage id="moodboard" title="A moodboard for two formats">
+  <p>The Hexathon 2026 brief asked for a single mobile app that recommends both books and movies based on user preferences, mood, and past selections. A book spine might have little more than a title and a publisher’s mark. A film poster might be full of faces, credits and saturated colour. I needed a visual language that could accommodate both on the same phone screen.</p>
+  <p>On the left of my moodboard, I put vintage teal book spines next to a muted poster for The Truman Show and a set of coastal colour studies. The blue-green tones turned up in all three. I pulled out four swatches and tried them against the brighter artwork.</p>
+  <p>Across the top, I set the same paragraph about Clara three ways. Holding the words constant let me compare how much the heading stood out, where each line broke and how easy it was to pick up the next line against a dark background.</p>
+  <p>On the right, I marked up mobile interfaces. I was particularly interested in how much information they showed before asking someone to tap. A shelf of covers leaves room for more choices. A short synopsis takes up valuable space, but it gives someone who doesn’t recognise the cover a reason to stop.</p>
+  <Figure
+    slot="art"
+    src={mood}
+    alt="Lume moodboard with rows of teal books, a Truman Show poster, colour swatches, three typography trials on dark backgrounds, and marked-up mobile UI references with red circles"
+    caption="The full moodboard. Teal book spines and colour swatches sit on the left, three typography trials run across the top, and red-circled mobile patterns sit on the right."
+  />
 </Passage>
 
-<Passage id="clara" title="What would Clara pick tonight?" beside>
-  <p>My research shaped Clara, a 27-year-old who loves both books and movies. Her favourite genres gave me a starting point, but what she wanted on a particular evening depended on her mood.</p>
-  <p>I wanted her to be able to start with a mood, even if she hadn’t decided between a book and a film.</p>
-  <Figure slot="art" src={persona} alt="Persona slide describing Clara’s need for suggestions that adapt to her interests and changes in mood" />
+<Passage id="clara" title="What Clara wants tonight">
+  <p>I developed Clara through my research. She’s a 27-year-old working professional who loves both books and films. She wants recommendations that reflect her taste and still leave room for a change of mood.</p>
+  <p>Take someone who usually likes thrillers. That tells me something useful about her taste, but it doesn’t tell me whether she wants a tense story tonight. Even if she does, should I show her a film or a book? I treated those as separate questions in the design. Genre describes a longer-term preference. Mood gives Clara a way to change direction in the moment. The format switch lets her decide how she wants to spend the evening.</p>
+  <p>There was another opportunity in bringing the two formats together. If Clara has watched a dozen thrillers and has yet to save a book, what should her first reading feed look like? Her film history could give her somewhere to start.</p>
+  <p>My pitch covered personalised recommendations, mood, viewing and reading history, and sharing reviews with friends. With 24 hours to design the brand and ten screens, I focused on the path from a first visit to a saved title. The screens show how Clara could express a preference, inspect a suggestion and organise a list. The pitch goes further than the designs on writing reviews and managing a full history.</p>
+  <Figure
+    slot="art"
+    src={persona}
+    alt="Persona slide introducing Clara, a 27-year-old avid reader and movie lover who wants recommendations that adapt to her changing mood and genre preferences"
+    src2={needs}
+    alt2="Vision slide listing four proposed pillars: personalized recommendations, mood-based suggestions, watch and read history, and social sharing and reviews"
+    caption="Clara's persona alongside the four-part hackathon vision. The 24-hour screen set focuses on the core recommendation, browsing, and list flows."
+  />
 </Passage>
 
-<Passage id="identity" title="Let the cover art lead" beside>
-  <p>I chose a dark teal-grey over black and left space around the covers and posters. That gave the artwork the most visual weight. I paired Lora’s italic titles with Plus Jakarta Sans for labels and controls.</p>
-  <Figure slot="art" src={palette} alt="Four swatches from dark teal-grey to pale blue alongside Lora and Plus Jakarta type samples" />
+<Passage id="identity" title="How the covers set the visual hierarchy">
+  <p>On the moodboard, the book spines and the poster shared a muted teal. I carried that colour into the interface. I wanted a softer background than pure black for evening browsing, with enough contrast for the covers to stand out. The palette runs from #41524f through #82b0ad and #9dd7cb to a pale #d2e2e2.</p>
+  <p>On the home feed, I gave the featured title room for a synopsis and a save action. In the rows beneath it, I left a narrow gap between covers and moved the explanation up to the shelf heading. Repeating a title, rating and button under every poster would have made each row much harder to scan.</p>
+  <p>The type trials led me to pair Lora with Plus Jakarta Sans. I used Lora’s italics for the featured title and headings such as “Your lists”. Plus Jakarta Sans carries the smaller labels, metadata and synopses. Both faces appear in both modes, so switching to films doesn’t feel like leaving the app.</p>
+  <p>I also used contrast to distinguish actions. A filled mint button draws the eye to “Add to watchlist”. An outline gives “Skip” a visible boundary without giving it the same weight. In Explore, the fill has a different job. It tells Clara which filter is active.</p>
+  <Figure
+    slot="art"
+    src={palette}
+    alt="Design choice slide showing four swatches from dark teal-grey #41524f to pale blue #d2e2e2 beside weight samples of Lora and Plus Jakarta Sans"
+  />
 </Passage>
 
-<Passage id="wireframes" title="Six favourites became three">
-  <p>My first wireframe asked Clara to pick three books and three movies in separate grids. What if she could name five films she loved but only one book?</p>
-  <p>To solve the cold-start problem, I needed a few preferences before Lume had any history to draw on. I combined the grids and asked for any three favourites. I’d get fewer clues about each format, but Clara could choose by recognising a cover or skip the step entirely.</p>
+<Passage id="wireframes" title="What the wireframes needed to show">
+  <p>I used low-fidelity wireframes to work out what each screen needed to do before the artwork took over. Without a recognisable poster, could I still tell a recommendation from a collection?</p>
+  <p>One early sketch puts a ring of covers around a central tile. In the welcome design I loosened that arrangement into a cluster of angled covers across the top. That leaves the lower half free for the introduction and “Get started”.</p>
+  <p>On Home, the wireframe gives one recommendation much more space than the rest. The final design uses that space for a poster and synopsis side by side. That lets Clara consider one suggestion in detail while keeping alternatives in view.</p>
+  <p>In the library sketch, several covers peek out from behind the first. I kept that cue because tapping a stack should open a collection, while tapping one poster in Explore should open a title. The difference matters even before Clara reads the labels.</p>
+  <p>The discovery sketch combined a search field, rows of filters and recommendations. A person looking for a particular title would have to look past the browsing controls. Someone open to suggestions would give up the most prominent part of the screen to a search field. I separated those tasks into Search and Explore.</p>
   <ScreenSequence slot="art" screens={[
-    { src: wireGenres, alt: 'Wireframe with separate rows for mood and genre', caption: 'Mood and genre start as separate rows.' },
-    { src: wirePicks, alt: 'Two blank grids labelled pick 3 books u like and pick 3 movies u like', caption: 'The first draft asks for six picks.' },
-    { src: genres, alt: 'Illustrated mood and genre cards with See all and Skip', caption: 'Cover art gives each category an example.' },
-    { src: picks, alt: 'Any 3 you liked above a mixed grid of films and books with a Skip button', caption: 'One grid accepts any combination.' }
+    { src: wire2, alt: 'Low-fidelity welcome wireframe with rectangular cover tiles arranged radially around a centre card', caption: 'The first sketch arranges covers around a central tile.' },
+    { src: wire1, alt: 'Low-fidelity feed wireframe with a top header bar, featured card, poster grid, and floating bottom pill', caption: 'One large recommendation sits above two rows of covers.' },
+    { src: wire4, alt: 'Low-fidelity library wireframe showing a top row of cards and fanned cover stacks at the bottom', caption: 'Overlapping covers stand for a whole list.' },
+    { src: wire5, alt: 'Low-fidelity explore wireframe combining a top search bar, two rows of filter chips, and mixed rows', caption: 'Search and mood filters started on one screen before I split them apart.' }
   ]} />
 </Passage>
 
-<Passage id="final" title="What happens after each pick">
-  <p>I used the heading to show progress. Each tap checks a cover and counts down the remaining picks, so the grid stays in place.</p>
+<Passage id="architecture" title="Where should Watch and Read live?">
+  <p>The hardest information architecture decision was where to put the boundary between books and films. Separate top-level tabs for each format would mean two routes to the same tasks. A single mixed feed would make Clara scan past books even when she’d already decided to watch a film.</p>
+  <p>I gave the two formats a shared set of destinations and used a switch to change what appears inside them. The tutorial sketch points to a control at the top right. In the illustrated tour, that control has Watch and Read labels. The tour also introduces four destinations along the bottom, including Insights.</p>
+  <p>The main screens show a different arrangement. Home, Explore and Library take up the bottom bar. Search gets the top-right corner. I placed the format switch just above the navigation, closer to the thumb when holding a phone in one hand.</p>
+  <p>The compact switch leaves more room for content, but the icons introduce a risk of mode errors. Does the highlighted book mean “I’m looking at books” or “tap here to see books”? The selected background and the change from Watchlist to Readlist give Clara two clues. I’d want to check whether those clues are enough.</p>
   <ScreenSequence slot="art" screens={[
-    { src: two, alt: 'One selected cover with the heading Any 2 more' },
-    { src: one, alt: 'Two selected covers with the heading Any 1 more' },
-    { src: thanks, alt: 'Three selected covers under Thank you' }
+    { src: wire3, alt: 'Low-fidelity tutorial wireframe with a curly arrow pointing to a top-right pill and three stacked bars at the bottom', caption: 'Early tutorial sketch placing the mode switch in the top-right corner.' },
+    { src: intro, alt: 'Tutorial overlay pointing to a top-right labelled Watch and Read pill and four icons labelled For you page, Explore, Your library, and Insights', caption: 'The four-tab bar and top-right switch appear together in the tour.' }
   ]} />
 </Passage>
 
-<Passage id="modes" title="One feed, two ways to browse">
-  <p>The floating Watch and Read switch changes the recommendations without moving the navigation. In Read mode, Clara can see book suggestions based on films she’s watched alongside suggestions based on books she’s read.</p>
+<Passage id="onboarding" title="Could three picks replace six?">
+  <p>On a first visit, Lume has no reading or viewing history. That’s the cold-start problem. Asking for more preferences gives me more to work with, but it also raises the interaction cost before Clara sees a single recommendation.</p>
+  <p>The first wireframe separates Mood and Genre into horizontal rows. The next asks for three books and three films in two grids. Imagine Clara recognises five films she loves but only one book. She has six useful preferences to share and still can’t meet the brief on screen.</p>
+  <p>I kept Mood and Genre separate and added examples to each card. A label like “Horror” covers a lot of ground. The posters underneath give it information scent, a preview of the kind of titles Clara can expect if she chooses it.</p>
+  <p>For the next step, I brought both formats into one grid under “Any 3 you liked”. The covers support recognition over recall. Clara can pick out a familiar image without having to remember the exact title or type it into a search field. I added “Skip” to both screens so she can go straight to browsing.</p>
+  <p>Three choices have a cost. All three could be films, leaving Lume with no direct evidence of her taste in books. That’s why the source of a recommendation matters so much on the reading feed.</p>
   <ScreenSequence slot="art" screens={[
-    { src: watch, alt: 'Watch feed with a featured film, Watchlist button and rows based on watches and preferences', caption: 'Watch leads with one film and a way to save it.' },
-    { src: read, alt: 'Read feed featuring The London Pigeon Wars and a Readlist button', caption: 'Read keeps the same layout and changes the save action.' },
-    { src: explore, alt: 'Explore grid with Thrillers, Feel-good and Shared filters', caption: 'Explore lets Clara browse by mood or genre.' },
-    { src: library, alt: 'Library showing book covers stacked into lists', caption: 'The library separates Want to read from Currently reading.' }
+    { src: wireGenres, alt: 'Wireframe with separate horizontal rows labelled mood and genre', caption: 'Mood and genre started as blank horizontal rows.' },
+    { src: wirePicks, alt: 'Wireframe with two grids labelled pick 3 books u like and pick 3 movies u like', caption: 'The first draft asks for three titles in each format.' },
+    { src: genres, alt: 'Final mood and genre selection screen with fanned poster cards, See all links, and a Skip button', caption: 'The posters preview what each category contains.' },
+    { src: picks, alt: 'Final title picker titled Any 3 you liked above a mixed grid of movie posters and book covers with a Skip button', caption: 'Any three favourites count. Both screens offer Skip.' }
   ]} />
-  <p slot="after">I designed the brand and ten screens in 24 hours. Lume won Best Freshers at Hexathon 2026.</p>
+</Passage>
+
+<Passage id="states" title="Inline selection states without shifting the grid">
+  <p>After a tap, Clara needs answers to two questions. Did Lume register the title she chose? How many more does she need? I split that feedback between the tile and the heading.</p>
+  <p>The selected cover dims and gains a checkmark. The heading changes from “Any 3 you liked” to “Any 2 more”, then “Any 1 more” and finally “Thank you”. The grid stays put, so Clara can keep track of a cover she was about to tap next.</p>
+  <p>That’s visibility of system status in a very small space. There’s still a loose end in the last frame. The heading confirms completion, but the button underneath still says “Skip”. I’d replace it with a clear way to continue.</p>
+  <ScreenSequence slot="art" screens={[
+    { src: two, alt: 'Mixed cover grid with one checked tile and the heading updated to Any 2 more', caption: 'First tap dims the cover, adds a check, and updates the heading.' },
+    { src: one, alt: 'The heading reads Any 1 more after the second selection', caption: 'Second tap counts down in place without moving the grid.' },
+    { src: thanks, alt: 'The heading changes to Thank you after three selections', caption: 'Third tap confirms completion in the same heading slot.' }
+  ]} />
+</Passage>
+
+<Passage id="feeds" title="One feed layout, two format modes">
+  <p>Switching from Watch to Read keeps the greeting, search icon, featured title and two horizontal shelves in place. The highlighted icon changes, and the action beside the featured title changes with it. Clara can save Zootopia to her Watchlist or The London Pigeon Wars to her Readlist in the same spot.</p>
+  <p>The important change is further down. In Watch, the shelves are labelled “Based on past watches” and “Based on preferences”. In Read, the first shelf draws on past reads. The second says “Based on your past watches”.</p>
+  <p>That second shelf is the reason I wanted both formats in one app. It gives Clara a route into books through films she already knows. The label also explains why a book might turn up even if she’s never picked anything like it in Read. It leaves a more specific question unanswered. Which film led to this suggestion?</p>
+  <ScreenSequence slot="art" screens={[
+    { src: watch, alt: 'Watch feed featuring Zootopia with a Watchlist button, Based on past watches, Based on preferences, and the floating clapperboard mode switch active', caption: 'The featured film can go straight onto the Watchlist.' },
+    { src: read, alt: 'Read feed featuring The London Pigeon Wars with a Readlist button, Based on your past reads, Based on your past watches, and the floating book mode switch active', caption: 'The second row suggests books based on past watches.' }
+  ]} />
+</Passage>
+
+<Passage id="discovery" title="From browsing to a saved title">
+  <p>When Clara knows how she wants to feel but hasn’t chosen a title, Explore offers filters such as “Thrillers” and “Feel-good”. I used a two-column grid with a short synopsis beneath each poster. It fits fewer titles on screen than the compact shelves on Home, but Clara can compare plots without opening each film.</p>
+  <p>For a known-item search, I put the text field first. Beneath it, “Search history” gives her a way back to a previous title. “Based on your searches” offers a starting point if she remembers what she looked up but wants something different.</p>
+  <p>The film page uses progressive disclosure. The featured card already gives Clara a synopsis, star rating and save action. If she needs more information, the detail view adds the release year, age rating, match score and cast. She can still save the film without going back to the feed.</p>
+  <p>The Library brings back the fanned covers from the wireframe. “Want to read” and “Currently reading” separate intention from progress. A book Clara saved months ago can stay on her list without getting in the way of the one she’s reading now. The same stack represents a group of titles she’s collected herself.</p>
+  <ScreenSequence slot="art" screens={[
+    { src: explore, alt: 'Explore screen with Thrillers, Feel-good, and Shared filter pills over a two-column grid of posters with short synopses', caption: 'Explore pairs mood filters with short synopses for browsing unfamiliar titles.' },
+    { src: search, alt: 'Search screen with a Search here input above horizontal rows for Search history and Based on your searches', caption: 'Search puts the text field first and keeps recent titles in reach.' },
+    { src: detail, alt: 'Movie detail screen for Zootopia showing a large poster, 95% match, 2016, U/A, synopsis, star rating, Cast avatars, and a sticky Add to watchlist button', caption: 'The film page adds the age rating, match score and cast.' },
+    { src: library, alt: 'Library screen titled Your lists with Watchlist, Groups, Shared, and plus pills above fanned book stacks labelled Want to read, Currently reading, Group #3, and Group #5', caption: 'Library stacks separate Want to read from Currently reading and custom groups.' }
+  ]} />
+</Passage>
+
+<Passage id="limits" title="What the 24 hours left unfinished">
+  <p>Lume won Best Freshers at Hexathon 2026. I finished the brand and ten screens in 24 hours. Looking back at the screens together, I’d start with the tour and the film page before testing the flow.</p>
+  <p>The tour teaches a different layout from the one Clara lands on. It points to Insights and a labelled switch at the top. The feed has three tabs and an icon switch at the bottom. I’d update the tour so the first instruction matches the first action.</p>
+  <p>On the film page, “Add to watchlist” covers part of the cast. I’d leave room below the last row so the faces can scroll clear of the button. I’d also replace the repeated posters and the sample 95% match score before asking anyone to judge the recommendations.</p>
+  <p>My first usability task would be to save a film, switch to books and find something to read based on that film. I’d watch where people look for the switch and ask what they think put a book on that shelf. If they can change modes but can’t explain the connection, the design still hasn’t made the case for putting both formats together.</p>
 </Passage>
