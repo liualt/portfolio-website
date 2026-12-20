@@ -1,0 +1,112 @@
+---
+// One chapter of a case study. On wide containers the chapter number and heading sit in a left
+// rail while the prose runs beside them; below the prose, the optional `wide` slot spans the full
+// case-study width so screenshots and before/after plates have room to breathe.
+interface Props {
+  number?: string;
+  title: string;
+  id?: string;
+}
+
+const { number, title, id } = Astro.props;
+---
+
+<section class="chapter" aria-labelledby={id}>
+  <div class="chapter-grid">
+    <header class="chapter-head">
+      {number && <p class="chapter-num" aria-hidden="true">{number}</p>}
+      <h2 class="chapter-title" id={id}>{title}</h2>
+    </header>
+    <div class="chapter-prose">
+      <slot />
+    </div>
+  </div>
+  {
+    Astro.slots.has('wide') && (
+      <div class="chapter-wide">
+        <slot name="wide" />
+      </div>
+    )
+  }
+</section>
+
+<style>
+  @layer components {
+    .chapter {
+      container-type: inline-size;
+      margin-top: var(--case-section-gap);
+      padding-top: var(--case-block-gap);
+      border-top: 1px solid var(--case-hairline);
+    }
+
+    .chapter-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--line) var(--case-gutter);
+      align-items: start;
+    }
+
+    @container (min-width: 52rem) {
+      .chapter-grid {
+        grid-template-columns: minmax(0, var(--case-rail)) minmax(0, 1fr);
+      }
+    }
+
+    .chapter-head {
+      min-width: 0;
+    }
+
+    .chapter-num {
+      margin: 0 0 calc(var(--line) * 0.25);
+      font: 500 var(--case-num-size) / 1.4 var(--font-ui);
+      font-variant-numeric: tabular-nums;
+      color: var(--color-muted);
+    }
+
+    .chapter-title {
+      margin: 0;
+      font-family: var(--font-text);
+      font-weight: var(--heading-weight);
+      font-size: var(--case-heading-size);
+      line-height: 1.18;
+      color: var(--color-heading);
+      text-wrap: balance;
+      scroll-margin-top: var(--line);
+    }
+
+    .chapter-prose {
+      min-width: 0;
+      max-width: var(--measure);
+    }
+
+    .chapter-prose :global(p) {
+      margin-top: calc(var(--line) * 0.75);
+    }
+
+    .chapter-prose :global(p:first-child) {
+      margin-top: 0;
+    }
+
+    .chapter-prose :global(ul) {
+      margin-top: calc(var(--line) * 0.75);
+      padding-left: 1.25rem;
+      display: grid;
+      gap: calc(var(--line) * 0.45);
+    }
+
+    .chapter-prose :global(li) {
+      padding-left: 0.25rem;
+    }
+
+    .chapter-prose :global(strong) {
+      font-weight: 600;
+      color: var(--color-heading);
+    }
+
+    .chapter-wide {
+      margin-top: var(--case-block-gap);
+      display: grid;
+      gap: var(--case-block-gap);
+    }
+  }
+</style>

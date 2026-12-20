@@ -571,6 +571,22 @@
     --viewer-bottom: calc(var(--line) * 4);
     --viewer-screen-min: 14rem;
     --work-head-gap: calc(var(--line) * 0.375);
+
+    /* Case studies: a wider editorial sheet than the plain reading column, so visual plates and
+       before/after comparisons breathe across the page while chapter headings sit in a left rail
+       on desktop and stack cleanly on narrow screens. */
+    --case-width: 72rem;
+    --case-rail: 19rem;
+    --case-gutter: clamp(1.5rem, 3.5vw, 3.5rem);
+    --case-section-gap: clamp(3rem, 6vw, 5rem);
+    --case-block-gap: clamp(1.75rem, 3vw, 2.75rem);
+    --case-hairline: color-mix(in srgb, var(--color-text) 18%, transparent);
+    --case-slip-border: color-mix(in srgb, var(--color-text) 28%, transparent);
+    --case-heading-size: clamp(1.65rem, 1.35rem + 1vw, 2.15rem);
+    --case-lead-size: clamp(1.25rem, 1.12rem + 0.45vw, 1.45rem);
+    --case-caption-size: 0.875rem;
+    --case-num-size: 0.8125rem;
+    --case-padding-slip: clamp(1.25rem, 2.5vw, 1.75rem);
     /* Opening and closing a work, on the canvas and between pages. Every transition that moves
        a print uses this time and --ease-out, so they all feel like the same hand. */
     --duration-open: 520ms;

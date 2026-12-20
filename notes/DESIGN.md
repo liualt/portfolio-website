@@ -128,8 +128,10 @@ All three were tried on `/test` first and are on the home page now.
 
 ## Case studies
 
-- Same fonts and the same top as the full-screen view (`WorkHead.astro`): Close top right, the title in the name face, the covers line, role and year, the cover, then the text. Headings and copy in EB Garamond.
-- The earlier layout (pinned screenshot, decision zooms, handwritten margin notes) was scrapped on 2026-11-18. The new layout is open. Until then the text is plain reading text under the cover.
+- Same fonts and paper colour as the canvas, laid out on a wider editorial frame (`--case-width`, `72rem`) so visual plates and before/after comparisons have room to breathe (since 2026-12-20).
+- The top keeps `WorkHead.astro` (Close top right, italic EB Garamond title, covers line), followed by a one-line thesis (`--case-lead-size`) and a hairline-ruled metadata row in DM Sans (role, timeline, scale, stack and links) before the full-width cover or hero plate.
+- Chapters (`Chapter.astro`) separate with a hairline rule (`--case-hairline`) and sit on a two-column desktop grid: a left rail (`--case-rail`) holding a tabular chapter number and EB Garamond heading, and a readable prose column beside it. On narrower screens they stack cleanly.
+- Visual blocks (`Figure.astro`, `BeforeAfter.astro`) span the full `--case-width` with square print corners (`--radius-print`), resting print shadow (`--shadow-rest-print`) and DM Sans captions (`--case-caption-size`). Trade-off callouts (`Decision.astro`) sit on `--color-surface` (`#fffaf0`) with a left ink hairline (`--case-slip-border`) like a tipped-in stationery note.
 - Each case study has its own URL. From the canvas, the clicked print grows into its cover through a view transition, and Close or the back button goes back to the canvas as it was left, with the cover shrinking into its print. Opened from a shared link, it's a normal page and Close links to the canvas. Browsers without view transitions just change page.
 
 ## Sizes and screens
