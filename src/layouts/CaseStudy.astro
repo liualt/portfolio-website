@@ -33,6 +33,7 @@ const hasSections = d.sections.length > 0;
   <a class="corner-patch" href="/" data-close>Close</a>
   <main id="main" tabindex="-1" class="page case-page">
     <div class="opening">
+      <p class="case-kicker">Case study</p>
       <WorkHead title={d.title} covers={d.covers}>
         {!showStrip && <p class="meta">{d.role}, {d.years}</p>}
       </WorkHead>
@@ -181,6 +182,12 @@ const hasSections = d.sections.length > 0;
 
     .opening {
       container-type: inline-size;
+    }
+
+    .case-kicker {
+      margin: 0 0 calc(var(--line) * 0.2);
+      font: 500 var(--case-caption-size) / 1.3 var(--font-ui);
+      color: var(--color-muted);
     }
 
     .thesis {
