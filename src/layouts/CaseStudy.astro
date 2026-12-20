@@ -29,7 +29,7 @@ const showStrip = metaItems.length > 0 || hasLinks;
 
 <Base title={`${d.title}, a case study by ${site.name}`}>
   <a class="corner-patch" href="/" data-close>Close</a>
-  <main id="main" tabindex="-1" class="page">
+  <main id="main" tabindex="-1" class="page case-page">
     <div class="opening">
       <WorkHead title={d.title} covers={d.covers}>
         {!showStrip && <p class="meta">{d.role}, {d.years}</p>}
@@ -105,6 +105,13 @@ const showStrip = metaItems.length > 0 || hasLinks;
 
 <style>
   @layer components {
+    /* Case studies sit on a paler, less saturated cool-grey paper than the canvas so long copy
+       and light product screenshots read with higher contrast. Overriding --color-page here also
+       keeps the fixed Close patch and image placeholders in the same stock. */
+    :global(:root:has(.case-page)) {
+      --color-page: var(--color-case-page);
+    }
+
     .page {
       min-height: 100dvh;
       width: min(100% - var(--margin-x) * 2, var(--case-width));
@@ -179,6 +186,8 @@ const showStrip = metaItems.length > 0 || hasLinks;
 
     .body {
       margin-top: var(--case-block-gap);
+      font-size: var(--case-body-size);
+      line-height: var(--case-body-leading);
     }
 
     /* Plain markdown fallback for case studies that don't use Chapter blocks yet. */

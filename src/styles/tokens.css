@@ -168,6 +168,9 @@
        blue: cool, so the warm work images and the orange lanyard stand out against it, and deep
        enough that the ink-black name has real contrast on it (settled 2026-11-26). */
     --paper: #afc4dd;
+    /* Paler, desaturated cool-grey paper for case study pages, so long reading text and light UI
+       screenshots hold crisp contrast without leaving the site's blue-grey stationery family. */
+    --paper-case: #e6ebf0;
     --paper-tile: url('../assets/textures/paper-recycled.webp');
     /* The ink mask for text printed into the paper. Made from the paper tile itself (same size, so
        it lines up): its light fibres and specks drop the ink by up to half, and a broad blur of it
@@ -239,6 +242,7 @@
 
     /* 2. Roles */
     --color-page: var(--paper);
+    --color-case-page: var(--paper-case);
     --color-text: var(--ink-warm-black);
     --color-muted: var(--graphite-mid);
     --color-name: var(--ink-warm-black);
@@ -575,16 +579,18 @@
     /* Case studies: a wider editorial sheet than the plain reading column, so visual plates and
        before/after comparisons breathe across the page while chapter headings sit in a left rail
        on desktop and stack cleanly on narrow screens. */
-    --case-width: 72rem;
-    --case-rail: 19rem;
+    --case-width: 68rem;
+    --case-rail: 20rem;
     --case-gutter: clamp(1.5rem, 3.5vw, 3.5rem);
     --case-section-gap: clamp(3rem, 6vw, 5rem);
     --case-block-gap: clamp(1.75rem, 3vw, 2.75rem);
-    --case-hairline: color-mix(in srgb, var(--color-text) 18%, transparent);
+    --case-hairline: color-mix(in srgb, var(--color-text) 16%, transparent);
     --case-slip-border: color-mix(in srgb, var(--color-text) 28%, transparent);
     --case-heading-size: clamp(1.65rem, 1.35rem + 1vw, 2.15rem);
-    --case-lead-size: clamp(1.25rem, 1.12rem + 0.45vw, 1.45rem);
-    --case-caption-size: 0.875rem;
+    --case-lead-size: clamp(1.3rem, 1.15rem + 0.45vw, 1.5rem);
+    --case-body-size: 1.25rem;
+    --case-body-leading: 1.6;
+    --case-caption-size: 0.9rem;
     --case-num-size: 0.8125rem;
     --case-padding-slip: clamp(1.25rem, 2.5vw, 1.75rem);
     /* Opening and closing a work, on the canvas and between pages. Every transition that moves
