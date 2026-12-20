@@ -112,7 +112,8 @@ const hasAfter = Astro.slots.has('after');
       margin-top: 0;
     }
 
-    .chapter-prose :global(ul) {
+    .chapter-prose :global(ul),
+    .chapter-prose :global(ol) {
       margin-top: var(--case-prose-gap);
       padding-left: var(--case-list-indent);
       display: grid;

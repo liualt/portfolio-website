@@ -35,8 +35,12 @@ const { screens } = Astro.props;
       margin-inline: auto;
     }
 
-    .sequence[data-count="3"] {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    @container (min-width: 34rem) {
+      .sequence[data-count="3"] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        max-width: calc(3 * var(--case-screen-max) + 2 * var(--case-screen-gap));
+        margin-inline: auto;
+      }
     }
 
     @container (min-width: 44rem) {
