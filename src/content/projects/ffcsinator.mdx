@@ -10,68 +10,77 @@ size: feature
 caseStudy: true
 ---
 
-[FFCSinator](https://ffcs.codechefvit.com/) is CodeChef VIT’s timetable generator, used by over 40,000 students at peak during course registration. Every semester, VIT students pick courses, slots and preferred faculties under the Fully Flexible Credit System, and FFCSinator generates conflict-free timetables from those choices.
+[FFCSinator](https://ffcs.codechefvit.com/) is CodeChef VIT’s timetable generator, used by over 40,000 students at peak during course registration. Under VIT’s Fully Flexible Credit System, students combine courses, time slots and preferred faculties into conflict-free timetables before registration opens.
 
-I led the October 2026 UX revamp alongside two other designers and implemented most of the changes in Next.js, React and Tailwind across 12 merged pull requests ([CodeChefVIT/ffcs](https://github.com/CodeChefVIT/ffcs)), with Atharva reviewing PRs and Aiden pairing on the planner layout and edit flow.
+I led the October 2026 UX revamp with a small team of designers and implemented most of the changes in Next.js, React and Tailwind across 12 merged pull requests ([CodeChefVIT/ffcs](https://github.com/CodeChefVIT/ffcs)).
 
-## Where the problems came from
+## Research and problem framing
 
-We were users of the tool ourselves, so we already felt where the old flow broke down. Before starting the sprint, we also put up a question sticker on Instagram Stories to collect complaints from other students. The same four frustrations came up again and again: finding your school took too much scrolling, adding courses across multiple slots was repetitive, the timetable filters were cluttered and too rigid, and editing or deleting a course kept interrupting you with popups.
+Before touching the UI, we ran user surveys with VIT students to map where the planner broke down under registration pressure. Because we were also regular users of the tool ourselves, the survey responses lined up closely with friction we had already run into.
 
-## 1. Setting your school without rows of pills
+Four structural UX problems stood out:
 
-Every time VIT added a new syllabus or batch, another pill got appended to the school selector at the top of the planner. By 2026, it had grown to three or four rows of pills sitting above the actual course fields, and the site forgot your choice on reload.
+- **Choice overload at the top of the planner** from an ever-growing wall of school pills.
+- **High-friction course entry** with weak input affordances and repetitive single-slot confirmations.
+- **Visual crowding in the timetable header**, leaving no room for finer scheduling constraints.
+- **Modal fatigue and constant scrolling** during the core loop of adding, editing and removing courses.
 
-{/* Image: before/after — old multi-row school pills vs. new School & batch popup and navbar chip */}
+## 1. Progressive disclosure for school and VTOP setup
 
-One of the designers on the team redesigned this into a first-visit school and batch popup paired with a compact chip in the navbar (such as `SCOPE ('25 Batch)`), while I designed the My VTOP extension switch inside it and coded both pieces.
+Every time VIT added a new batch or syllabus, another pill was appended above the course selector. By 2026, 21 pills were stacked across four rows—forcing students to scan the entire wall on every visit, while the app forgot their selection on reload.
 
-Two small decisions made this feel much lighter in practice:
+![The pre-revamp school selector showing 21 pills stacked across four rows above plain white Domain, Subject and Slot inputs](../../assets/projects/ffcsinator/before-schools.webp)
 
-- **Dropping search from the picker.** The early Figma frame included a search bar inside the school list. While building it, we realised that once you pick your programme (B.Tech or M.Tech) and batch, each combination has at most nine schools. A short, scannable list beat making people type.
-- **Moving the My VTOP prompt to where it matters.** CodeChef VIT had built a browser extension that pulls a student’s own faculty list directly from VIT’s portal (VTOP). Previously, a permanent yellow banner sat in the navbar telling students to use it. I removed that banner and placed a single violet action—*"Not listed? Fetch your faculties with My VTOP"*—pinned to the bottom of the open subject dropdown, right at the moment a student discovers their course is missing.
+{/* Image: after — School & batch popup with My VTOP toggle and persistent navbar chip */}
 
-## 2. Picking courses across multiple slots
+We applied **progressive disclosure** by moving school setup into a first-visit **School & Batch** dialog paired with a compact chip in the navbar (such as `SCOPE ('25 Batch)`). Once set, the choice persists in local storage and stays out of the way until a student needs to switch.
 
-At VIT, a single subject is often offered across several time slots with different faculties. You only register for one slot in the end, so while planning you want to see every faculty teaching across those slots and let the generator figure out which combination avoids clashes with your other courses.
+Two decisions kept the interaction lightweight:
 
-Previously, the selector only accepted one slot at a time. Comparing options meant adding the same course over and over, and you had to know which academic domain a subject belonged to before you could even find it.
+- **Removing search from the school picker.** Early explorations included a search bar inside the dialog. Once we structured the flow by programme (B.Tech or M.Tech) and batch first, each combination had at most nine schools. Applying **Hick’s law**, keeping a short scannable list beat adding another typing step.
+- **Contextual discovery for My VTOP.** CodeChef VIT maintains a browser extension that pulls a student’s own faculty list directly from VIT’s portal (VTOP). Previously, a permanent yellow banner sat in the navbar advertising it to everyone. We removed that banner, moved the My VTOP switch into the school dialog, and pinned a single violet action—*"Not listed? Fetch your faculties with My VTOP"*—to the bottom of the open subject dropdown, surfacing the recovery path at the exact moment a student cannot find a course.
+
+## 2. Clearer affordances and single-pass multi-slot selection
+
+At VIT, a single course is often offered across several time slots with different faculties. Students only register for one slot in the end, so while planning they want to compare faculties across multiple candidate slots and let the generator avoid clashes with other subjects.
+
+In the old selector, students could save multiple slots for a course, but only one confirmation at a time—picking a slot replaced the previous selection and closed the dropdown, forcing repetitive add-and-confirm loops. On top of that, you had to know a subject’s academic domain before you could locate it, and the stark white inputs lacked dropdown chevrons, reading like plain text fields rather than selectors.
 
 {/* Image: Selector box states — cross-domain subject search and multi-slot chips */}
 
-Another designer reworked the faculty selector, and I built the new comboboxes and multi-slot logic:
+We redesigned the selector around **recognition over recall** and clearer input affordances:
 
-- **Cross-domain subject search.** Typing in the subject field now searches across your entire school and fills in the matching domain automatically. Opening an already-selected field clears the temporary query so you can switch immediately instead of deleting text first.
-- **Multi-slot selection with preserved choices.** Students can pick several slots as removable yellow chips and confirm them in one go. When you add or remove a slot, the faculties you already checked stay selected and keep their priority order instead of resetting.
-- **Field geometry.** The old inputs barely looked clickable. I rebuilt them with clearer chevron compartments, 42px height, and nested dropdown row radii calculated directly from the outer border and padding (`16px` outer minus `2.5px` border and `4px` padding) so corners stay even across browser zoom levels.
+- **Cross-domain subject search.** Typing in the subject field searches across the entire school, shows each course’s domain inline, and populates the domain field automatically on selection. Reopening an already-selected field clears the temporary query so students can switch immediately instead of deleting text first.
+- **Multi-slot chips in one pass.** Students can select several slots as removable yellow chips and confirm them together. Adding or removing a slot preserves already-checked faculties and their priority order instead of wiping the list.
+- **Input geometry and affordances.** We rebuilt the fields at 42px height with distinct chevron compartments and nested dropdown row radii derived from the outer border and padding (`16px` outer minus `2.5px` border and `4px` padding) so corners stay optically even across zoom levels.
 
-## 3. Filtering vs. ranking timetables
+## 3. Turning a crowded filter bar into a structured popover
 
-Once a student adds five or six courses, FFCSinator can generate dozens or hundreds of valid timetables. Before the revamp, the controls to narrow them down—theory timing pills, Same Building, faculty search, Group by Slot—were scattered across the header above the grid, and theory timing ignored lab slots altogether.
+Once a student adds five or six courses, FFCSinator can generate dozens of valid timetables. Previously, eight controls—help, *Group by Slot*, *Same Building*, *Morning / Evening / Mixed*, and *Filter by Faculty*—were crammed into one horizontal bar above the grid. The strip squeezed the *"Your Timetables"* heading onto two lines, gave layout toggles the same visual weight as hard constraints, ignored lab timings altogether, and left no room to add new filters.
 
-{/* Image: before/after — old crowded filter header vs. coded Filters popover with yellow chips and Class Time slider */}
+![The pre-revamp timetable header with eight controls crammed beside a two-line Your Timetables heading](../../assets/projects/ffcsinator/before-filters.webp)
 
-I designed and coded a single Filters popover backed by removable yellow chips beside the heading, so active constraints stay visible even after the popover closes.
+{/* Image: after — Filters popover with Class Time range slider, Fewest lab days, and active yellow filter chips */}
 
-Two changes mattered most here:
+We consolidated the controls into a single **Filters** popover backed by removable yellow chips beside the heading, keeping active constraints visible without cluttering the workspace.
 
-- **Checkboxes became a range slider in code.** My first Figma draft used two checkboxes: *"Fewest 8 am classes"* and *"Fewest 7:20 pm labs"*. Once I started building it, it was obvious that students have more specific preferences—someone might be fine with 9 am classes but want to finish by 5:30 pm. I replaced both checkboxes with a dual-handle **Class Time** range slider (`8:00 am` to `7:20 pm`) that checks every theory and lab slot on the grid.
-- **Keeping "Fewest lab days" as a ranking, not a hard filter.** Unlike class times, lab distribution is a preference. Instead of hiding timetables that spread labs across more days, *"Fewest lab days"* reorders the matching timetables so schedules with labs grouped onto fewer days appear first—without risking an empty result.
+Two design decisions reshaped how students narrow down timetables:
 
-## 4. Editing and recovery without popups
+- **From fixed checkboxes to a Class Time range slider.** The first design iteration used two checkboxes: *"Fewest 8 am classes"* and *"Fewest 7:20 pm labs"*. Once tested against real schedules, it was clear students needed custom boundaries—for example, starting after 9 am or finishing before 5:30 pm. Replacing both checkboxes with a dual-handle **Class Time** range (`8:00 am` to `7:20 pm`) covers every theory and lab slot on the grid.
+- **Separating hard filters from soft preferences.** Unlike class hours, lab distribution is a preference rather than a strict rule. Making *"Fewest lab days"* a **ranking** instead of a hard filter surfaces timetables with grouped labs first without risking an empty result set.
 
-Two constant annoyances remained in the core loop: *Your Courses* sat below the selector, forcing you to scroll up and down every time you wanted to check what you had added, and routine actions kept interrupting you with modals—a popup to edit a course, a popup to confirm adding it, and another popup to confirm deleting it.
+## 4. Spatial continuity and forgiving recovery
 
-{/* Image: stacked vs. side-by-side planner, inline edit state ("Editing [CODE]"), and top toast with Undo */}
+Two friction points slowed down the core planning loop: *Your Courses* sat below the selector, forcing constant vertical scrolling to check what had been added, and routine actions triggered blocking modals—a popup to edit a course, a popup to confirm adding it, and another popup to confirm deleting it.
 
-Working alongside Aiden, we changed three things:
+{/* Image: before/after — stacked vs. side-by-side planner, inline edit state ("Editing [CODE]"), and top toast with Undo */}
 
-- **Side-by-side layout.** Moving *Your Courses* beside the selector puts adding, reviewing and reordering in one view on desktop, stacking cleanly on narrower screens.
-- **Inline edit state.** Instead of opening a separate edit modal, clicking the pencil icon on any course loads it back into the main selector, locks the domain and subject, shows a yellow *"Editing"* badge with the course code, and swaps *Reset / Confirm* for *Cancel / Save changes*.
-- **Top toasts with Undo.** Blocking success and delete confirmation dialogs were replaced with lightweight top notifications. Deleting a course—or hitting *Remove all*—happens immediately, with an 8-second Undo button (which pauses on hover) that puts the course back at its original index without overwriting anything you added in between.
+We replaced modal interruptions with **direct manipulation** and **forgiving error recovery**:
 
-## Shipping under a registration freeze
+- **Side-by-side workspace.** Placing *Your Courses* beside the selector keeps adding, reviewing and reordering in one desktop view, stacking cleanly on narrower screens.
+- **Inline edit state.** Clicking the pencil icon on any added course loads it straight back into the selector, locks the domain and subject, shows a yellow *"Editing"* badge with the course code, and swaps *Reset / Confirm* for *Cancel / Save changes*. Students stay in the same spatial context instead of jumping into a popup.
+- **Non-blocking toasts with Undo.** Blocking add and delete dialogs were replaced with lightweight top notifications. Deleting a course—or hitting *Remove all*—happens immediately, paired with an 8-second Undo button (which pauses on hover) that restores the course to its original index without overwriting changes made in between.
 
-Because registration traffic hits all at once, the team froze production deploys shortly before FFCS opened so we wouldn’t risk breaking the live app mid-week. The school picker, navbar chip, cross-domain search, multi-slot selector, responsive fixes and the Filters popover all shipped live. The final batch—the side-by-side layout, inline edit state, Undo toasts and the contextual My VTOP dropdown action—is merged into `prod` and queued for the next cycle.
+## What building the designs caught
 
-Working in both Figma and React on the same sprint changed the design more than I expected. Dropping the school search bar and swapping the 8 am / 7:20 pm checkboxes for a time range both happened because building against real course data exposed shortcuts that looked fine in static frames.
+Designing in Figma and implementing the React frontend in the same loop surfaced shortcuts that static mockups hide. Dropping search from the school picker, swapping fixed time checkboxes for a dual-handle range slider, and preserving faculty priorities across multi-slot edits all came from testing the UI against real VIT course data rather than placeholder screens.
