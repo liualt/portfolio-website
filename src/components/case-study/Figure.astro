@@ -103,7 +103,7 @@ const hasBeside = Astro.slots.has('beside');
 
     @container (min-width: 48rem) {
       .figure-wrap[data-spread] {
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        grid-template-columns: var(--case-spread-columns);
       }
     }
 
@@ -150,8 +150,8 @@ const hasBeside = Astro.slots.has('beside');
     }
 
     .figure-caption {
-      margin-top: calc(var(--line) * 0.45);
-      font: var(--case-caption-size) / 1.45 var(--font-ui);
+      margin-top: var(--case-caption-gap);
+      font: var(--case-caption-font);
       color: var(--color-muted);
     }
 
@@ -160,7 +160,7 @@ const hasBeside = Astro.slots.has('beside');
     }
 
     .figure-beside :global(p) {
-      margin-top: calc(var(--line) * 0.75);
+      margin-top: var(--case-prose-gap);
     }
 
     .figure-beside :global(p:first-child) {

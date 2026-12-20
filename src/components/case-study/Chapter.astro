@@ -94,10 +94,7 @@ const hasAfter = Astro.slots.has('after');
 
     .chapter-title {
       margin: 0;
-      font-family: var(--font-text);
-      font-weight: var(--heading-weight);
-      font-size: var(--case-heading-size);
-      line-height: 1.18;
+      font: var(--case-heading-font);
       color: var(--color-heading);
       text-wrap: balance;
       scroll-margin-top: var(--case-anchor-offset);
@@ -108,7 +105,7 @@ const hasAfter = Astro.slots.has('after');
     }
 
     .chapter-prose :global(p) {
-      margin-top: calc(var(--line) * 0.75);
+      margin-top: var(--case-prose-gap);
     }
 
     .chapter-prose :global(p:first-child) {
@@ -116,7 +113,7 @@ const hasAfter = Astro.slots.has('after');
     }
 
     .chapter-prose :global(ul) {
-      margin-top: calc(var(--line) * 0.75);
+      margin-top: var(--case-prose-gap);
       padding-left: var(--case-list-indent);
       display: grid;
       gap: calc(var(--line) * 0.45);
