@@ -10,7 +10,7 @@ export const site = {
   about: '[about me]',
   email: 'eklavya.nathani@gmail.com',
   resume: '/Eklavya-Nathani-Resume.pdf',
-  linkedin: null as string | null, // full profile URL, e.g. https://www.linkedin.com/in/...
+  linkedin: 'https://www.linkedin.com/in/eklavya-nathani-16135a196/' as string | null,
   // The two groups of work on the canvas. Where they sit is in src/config/canvas-layout.ts.
   areas: {
     product: { heading: 'UI/UX Design', line: 'Apps and websites, designed screen by screen in Figma' },

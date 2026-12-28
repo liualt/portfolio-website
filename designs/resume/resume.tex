@@ -1,0 +1,151 @@
+% Compile with XeLaTeX (uses Inter; falls back cleanly on Overleaf when compiler is set to XeLaTeX).
+\documentclass[letterpaper,10pt]{article}
+
+\usepackage{fontspec}
+\usepackage[margin=0.6in, top=0.55in, bottom=0.52in]{geometry}
+\usepackage{xcolor}
+\usepackage[explicit]{titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\setmainfont{Inter}[
+  UprightFont    = *,
+  BoldFont       = * SemiBold,
+  ItalicFont     = * Italic,
+  BoldItalicFont = * SemiBold Italic,
+  RawFeature     = {-calt;-liga},
+]
+
+\definecolor{ink}{HTML}{141414}
+\definecolor{muted}{HTML}{555555}
+\definecolor{rulegray}{HTML}{D4D4D4}
+\definecolor{accent}{HTML}{1E40AF}
+
+\hypersetup{
+  colorlinks=true,
+  urlcolor=accent,
+  linkcolor=accent,
+  pdfauthor={Eklavya Nathani},
+  pdftitle={Eklavya Nathani — UI/UX \& Product Designer},
+}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\urlstyle{same}
+\raggedright
+
+% Section headings: clean uppercase sans with subtle tracking and a light hairline rule.
+\titleformat{\section}
+  {\fontsize{8.5}{10}\selectfont\bfseries\color{muted}\addfontfeature{LetterSpace=6.0}}
+  {}{0em}{\MakeUppercase{#1}}[\vspace{2.5pt}{\color{rulegray}\hrule height 0.5pt}]
+\titlespacing*{\section}{0pt}{13pt}{6.5pt}
+
+\newcommand{\entry}[4]{%
+  \vspace{1pt}%
+  \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+    {\fontsize{10}{12}\selectfont\bfseries\color{ink}#1} & {\fontsize{9}{11}\selectfont\color{muted}#2} \\[1.5pt]
+    {\fontsize{9}{11}\selectfont\color{muted}#3} & {\fontsize{8.5}{10.5}\selectfont\color{muted}#4} \\
+  \end{tabular*}%
+  \vspace{2pt}%
+}
+
+\newcommand{\project}[3]{%
+  \vspace{1pt}%
+  \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+    {\fontsize{10}{12}\selectfont\bfseries\color{ink}#1}{\fontsize{9}{11}\selectfont\color{muted}\enspace\textbar\enspace#2} & {\fontsize{9}{11}\selectfont\color{muted}#3} \\
+  \end{tabular*}%
+  \vspace{2pt}%
+}
+
+\newenvironment{bullets}{%
+  \begin{itemize}[
+    leftmargin=11pt,
+    labelsep=5pt,
+    itemsep=2.5pt,
+    topsep=1.5pt,
+    parsep=0pt,
+    partopsep=0pt,
+    label={\color{muted}\fontsize{6.5}{8}\selectfont\textbullet}
+  ]\fontsize{9.2}{12.8}\selectfont\color{ink}%
+}{\end{itemize}\vspace{5.5pt}}
+
+\begin{document}
+
+% Header
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+  {\fontsize{20}{22}\selectfont\bfseries\color{ink}Eklavya Nathani} &
+  {\fontsize{9}{11}\selectfont\href{https://www.eklavyanathani.me}{eklavyanathani.me}\enspace{\color{rulegray}\textbar}\enspace\href{https://www.linkedin.com/in/eklavya-nathani-16135a196/}{LinkedIn}} \\[3pt]
+  {\fontsize{10.5}{12.5}\selectfont\color{muted}UI/UX \& Product Designer} &
+  {\fontsize{9}{11}\selectfont\href{mailto:eklavya.nathani@gmail.com}{eklavya.nathani@gmail.com}} \\
+\end{tabular*}
+\vspace{2pt}
+
+\section{Experience}
+
+%\entry{UI/UX Designer}{Dec 2026 -- Present}{Riviera --- VIT flagship cultural festival}{Vellore, India}
+%\begin{bullets}
+%  \item Designed the end-to-end event discovery and registration web flow serving \textbf{[X]+} visitors and \textbf{[X]+} bookings.
+%  \item Handed off responsive desktop and mobile layouts in Figma and co-designed the shared UI system with the web team.
+%\end{bullets}
+
+\entry{UI/UX \& Web Designer}{Oct 2026 -- Present}{CodeChef-VIT --- Student developer chapter building campus web apps}{Vellore, India}
+\begin{bullets}
+  \item Redesigned \href{https://ffcs.codechefvit.com}{FFCSinator}, a web course planner serving \textbf{39K+ concurrent users} and \textbf{141K+ views} (\href{https://www.eklavyanathani.me/work/ffcsinator}{Case study}).
+  \item Replaced 21 school-filter pills with a guided setup dialog and reworked multi-slot scheduling, time filters, and undo flows to reduce registration friction.
+  \item Shipped the redesign in Next.js, React, and Tailwind across \textbf{12 merged PRs} (\href{https://github.com/CodeChefVIT/ffcs}{GitHub}) from Figma specs.
+\end{bullets}
+
+\entry{Web \& Graphic Designer}{Oct 2026 -- Present}{Google Developer Groups on Campus VIT --- Campus developer community}{Vellore, India}
+\begin{bullets}
+  \item Co-designed the \href{https://devjams.dscvit.com/}{DevJams '26} identity and responsive web landing page, serving \textbf{7K+ visitors} and \textbf{134K+ views}.
+  \item Partnered with engineers to ship the site via interactive Figma prototypes, Dev Mode specs, and motion guidelines.
+\end{bullets}
+
+\entry{UI/UX Design Intern}{Sep 2025 -- Dec 2025}{Wivme AI --- Early-stage AI EdTech startup}{Vellore, India}
+\begin{bullets}
+  \item Turned a founder pitch into \textbf{15+ mobile MVP screens} for an AI podcast-style revision app in \textbf{4 weeks}.
+  \item Led the \textbf{0-to-1} brand identity and core mobile UX flows for topic onboarding and synced-audio playback, iterating with the founder and developers toward a working MVP.
+\end{bullets}
+
+\section{Projects}
+
+\project{\href{https://www.eklavyanathani.me/work/lume}{Lume}}{Mobile App, UI/UX \& Brand Design --- Figma}{Feb 2026}
+\begin{bullets}
+  \item Designed a \textbf{10-screen} book and film discovery mobile app in \textbf{24 hours}, winning \textbf{Hexathon 2026 Best Freshers}.
+  \item Built a component system from user research and wireframes to a clickable Figma prototype, cutting onboarding from 6 picks to 3 with a thumb-zone Watch/Read toggle.
+\end{bullets}
+
+\project{\href{https://github.com/Ujjwal160107/vivaad-radar}{Vivaad Radar}}{Web App, Product Design \& Frontend --- Figma, React, Tailwind}{Aug 2026}
+\begin{bullets}
+  \item Designed the UX flows and visual system for a civic-tech land-litigation risk tool, winning \textbf{Innohack 2.0} (\href{https://lnkd.in/p/gBBM7c5q}{Award}).
+  \item Shipped citizen lookup, dispute timeline, and officer risk-heatmap dashboards in React and Tailwind.
+\end{bullets}
+
+% Brand/Visual variant block — uncomment for brand or agency applications:
+%\project{Plenova}{Brand Identity, Packaging \& D2C Web --- Figma, Photoshop}{Feb 2025 -- Mar 2025}
+%\begin{bullets}
+%  \item Designed the brand identity, logo, packaging labels, and D2C landing page for a plant-based protein drink.
+%\end{bullets}
+
+\section{Education}
+
+\entry{Vellore Institute of Technology}{Jul 2025 -- May 2029}{B.Tech in Computer Science and Engineering}{Vellore, India}
+\vspace{3pt}
+
+\section{Selected Achievements}
+
+\begin{bullets}
+  \item \textbf{SIH 2026 National Round Qualifier:} Co-conceived the product and led UX design, branding, and front-end build.
+  \item \href{https://lnkd.in/p/gVzj7FTD}{\textbf{Equinox 2026 Winner}:} Ideated the concept and shipped a playable demo alongside the full web front-end.
+\end{bullets}
+
+\section{Skills}
+
+{\fontsize{9.2}{13.5}\selectfont\color{ink}
+\textbf{Product \& UX:} UI/UX Design, Product Design, Design Systems, Wireframing, Prototyping, Responsive Web, Mobile Apps \\[2pt]
+\textbf{Tools \& AI Workflow:} Figma, Dev Mode, Variables, FigJam, Figma MCP, Figma Make, Claude Code, Codex, Photoshop \\[2pt]
+\textbf{Frontend:} HTML, CSS, Tailwind CSS, React, Next.js, TypeScript, Git, GitHub
+}
+
+\end{document}
