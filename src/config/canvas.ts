@@ -216,3 +216,9 @@ export const RESUME_RASTER_HEIGHT = 640;
 
 /** How long the sheet stays still before a cut caption is checked again, in ms (captions.ts). */
 export const CAPTION_CHECK_AFTER = 120;
+
+/**
+ * How far, in CSS px, the opening centre has to drift from the middle of the screen before the
+ * quiet "Back to centre" control appears on the home canvas.
+ */
+export const RECENTRE_SHOW_DISTANCE = 160;

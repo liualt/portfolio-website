@@ -113,6 +113,11 @@ const prints = rows.flatMap((items, r) =>
       transform: translateX(-50%);
       text-align: center;
       contain: layout style;
+      transition: opacity var(--duration-quick) var(--ease-out);
+    }
+
+    .head[data-cut] {
+      opacity: 0;
     }
 
     .heading {

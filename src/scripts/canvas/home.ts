@@ -8,7 +8,7 @@ import { createResumeView } from './resume';
 import { createInk, tuneInkFilters } from './ink';
 import { createPresentation } from './present';
 import { createPrints } from './prints';
-import { CANVAS_RESTORE_KEY, CANVAS_SCALE, DRAG_HINT_DISMISS } from '../../config/canvas';
+import { CANVAS_RESTORE_KEY, CANVAS_SCALE, DRAG_HINT_DISMISS, RECENTRE_SHOW_DISTANCE } from '../../config/canvas';
 import { HOME_LAYOUT, HOME_START } from '../../config/home-layout';
 import printMask from '../../assets/textures/paper-recycled-print.webp?url';
 import { setMugPlace } from './physics';
@@ -155,6 +155,47 @@ export function startHome() {
         // recalculate styles for the whole document.
         hint.classList.add('is-gone');
       });
+    });
+  }
+
+  // Quiet on-screen way back to the centre once the visitor pans away or pinches in,
+  // so phone and mouse-only visitors don't have to guess the Home key.
+  // Measure the anchor once (and on layout updates) so panning stays free of DOM reads.
+  const recentreBtn = document.querySelector<HTMLButtonElement>('[data-recentre]');
+  if (recentreBtn) {
+    let sx = start.offsetLeft;
+    let sy = start.offsetTop;
+    let vw = viewport.clientWidth;
+    let vh = viewport.clientHeight;
+    const measureAnchor = () => {
+      sx = start.offsetLeft;
+      sy = start.offsetTop;
+      vw = viewport.clientWidth;
+      vh = viewport.clientHeight;
+    };
+    const syncRecentre = () => {
+      const s = canvas.state();
+      const away = Math.hypot(s.x + sx * s.scale - vw / 2, s.y + sy * s.scale - vh / 2);
+      const zoomed = s.scale > openScale + 0.02;
+      const shouldHide = away < RECENTRE_SHOW_DISTANCE && !zoomed;
+      if (recentreBtn.hidden !== shouldHide) recentreBtn.hidden = shouldHide;
+    };
+    window.addEventListener('home-placed', () => {
+      measureAnchor();
+      syncRecentre();
+    });
+    window.addEventListener('resize', () => {
+      measureAnchor();
+      syncRecentre();
+    });
+    recentreBtn.addEventListener('click', () => {
+      canvas.recentre(true);
+      recentreBtn.blur();
+    });
+    onPan.push(syncRecentre);
+    presentation.landed.then(() => {
+      measureAnchor();
+      syncRecentre();
     });
   }
 

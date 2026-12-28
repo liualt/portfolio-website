@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+---
+
+<Base title={`Page not found, ${site.name}`} noindex>
+  <main id="main" tabindex="-1" class="not-found">
+    <p class="code">404</p>
+    <h1 class="heading">This page isn’t on the desk.</h1>
+    <p class="copy">The link may have moved, or the address has a typo.</p>
+    <a class="back" href="/">Back to the desk</a>
+  </main>
+</Base>
+
+<style>
+  @layer components {
+    .not-found {
+      min-height: 100dvh;
+      display: grid;
+      align-content: center;
+      justify-items: start;
+      gap: calc(var(--line) * 0.5);
+      max-width: min(100%, var(--measure));
+      margin-inline: auto;
+      padding: var(--line) var(--margin-x);
+    }
+
+    .code {
+      margin: 0;
+      font: var(--step-small) / 1 var(--font-ui);
+      color: var(--color-muted);
+    }
+
+    .heading {
+      margin: 0;
+      font-family: var(--font-display);
+      font-style: var(--name-style);
+      font-weight: var(--name-weight);
+      font-size: clamp(2.25rem, 6vw, 3.5rem);
+      line-height: 1.05;
+      color: var(--color-heading);
+    }
+
+    .copy {
+      margin: 0;
+      font: var(--step-body) / var(--line) var(--font-text);
+      color: var(--color-text);
+    }
+
+    .back {
+      margin-top: calc(var(--line) * 0.5);
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--target-min);
+      font: var(--step-small) / 1 var(--font-ui);
+      color: var(--color-link);
+    }
+  }
+</style>
