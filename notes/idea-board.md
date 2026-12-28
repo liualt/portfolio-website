@@ -4,27 +4,28 @@ Where the build stands, what is left, ideas and open questions for Eklavya Natha
 
 ## Where it stands
 
-Last updated 2026-12-21.
+Last updated 2026-12-29.
 
-- The site is the interactive paper canvas at `/` and individual case study pages at `/work/<project>/`.
-- On the canvas: the paper sheet, the inked name block, the printed intro, panning with iOS-like deceleration and rubber-band edge springs (`pan-physics.ts`), arrow keys, Tab-to-print panning, Home, touch pinch, and position restore.
-- Desk objects on the home page: the ID card, the coffee mug, the Figma badge, the folded résumé, the Résumé and LinkedIn slips, and the pen arrows. The music player and its discs stay on `/test/desk`.
+- The site is the interactive paper canvas at `/`, individual case study pages at `/work/<project>/`, and a plain paper 404 page at `/404`.
+- On the canvas: the paper sheet, the inked name block, the printed intro, panning with iOS-like deceleration and rubber-band edge springs (`pan-physics.ts`), a quiet "Back to centre" control once panned away or pinched in, arrow keys, Tab-to-print panning, Home, touch pinch, position restore, and edge-clipped captions and `.area .head` section headers hidden on load.
+- Desk objects on the home page: the ID card, the coffee mug, the Figma badge, the folded résumé (updated from `designs/resume/resume.tex`), the Résumé and LinkedIn slips (wired to Eklavya's real LinkedIn URL), and the pen arrows. The music player and its discs stay on `/test/desk`.
 - Each screen type has its own composition (`home-layout.ts`), with one-scale sizing (`home-layout-one-scale.ts`, `data-sizing="one"` in `tokens.css`) and all performance fixes from `notes/perf-audit.md` live. `npm run check:layout` checks the home page (or another page with `PAGE=/test`) across seven phone sizes and four larger screens.
-- Case studies use a shared editorial layout (`CaseStudy.astro`) with `Chapter`, `Figure`, `BeforeAfter`, `Decision`, and `ScreenSequence` blocks, a full-size lightbox, keyboard focus handling, and cross-document view transitions. FFCSinator and Lume are complete with updated covers on the canvas. Udemy redesign is in progress. Plenova is still a placeholder. Wivme, Music player, and Pizzaloca open in the full-screen viewer on the canvas.
+- Case studies use a shared editorial layout (`CaseStudy.astro`) with `Chapter`, `Figure`, `BeforeAfter`, `AnnotatedCompare`, `Decision`, and `ScreenSequence` blocks, a full-size lightbox, keyboard focus handling, and cross-document view transitions. FFCSinator, Lume, and Udemy redesign are complete and tightened to plain, skimmable copy. Plenova, Wivme, Music player, and Pizzaloca open in the full-screen viewer on the canvas.
 
 ## What is left
 
-1. Finish the remaining case studies: complete Udemy redesign, write Plenova (or move it to the viewer), and decide whether to promote Wivme to a case study (`notes/portfolio-audit.md`).
+1. Decide whether to promote Wivme from the canvas viewer to a full case study (`notes/portfolio-audit.md`).
 2. Build the about and contact area: bio, email, LinkedIn, texture credit, and confirmed hackathon wins.
-3. Build the 404 page: a plain paper page with a link back to `/`.
-4. Work through the home page UX and positioning items in `notes/portfolio-audit.md`: replace the slips with a clickable DM Sans link row (adding Email), add a quiet return-to-centre control, surface work on the mobile opening screen, rewrite the intro, hide clipped section headers on load, and refine the mug stain and Figma badge.
+3. Decide on the remaining home page UX and positioning items in `notes/portfolio-audit.md`: whether to replace the slips with a clickable DM Sans link row (adding Email), surfacing work on the mobile opening screen, rewriting the intro, and refining the mug stain and Figma badge.
+4. Fix the Figma artwork typos and placeholder strings listed in `notes/portfolio-audit.md`, then re-export the updated images into `src/assets/projects/`.
 5. Pre-launch polish: accessibility pass, keyboard and screen reader pass, full device matrix check, and once the domain is mapped, sitemap, canonical URLs, share images, and privacy-friendly analytics.
 
 ### Waiting on Eklavya
 
-- Real LinkedIn URL (`src/data/site.ts`), about copy, intro rewrite, and exact confirmed hackathon win names.
-- Remaining project copy and Figma artwork fixes listed in `notes/portfolio-audit.md`.
+- About copy, intro rewrite (`src/data/site.ts`), and how confirmed hackathon wins should appear.
+- Figma artwork fixes (Wivme/`WISME`, Lume, Udemy mockups, Music player) and any cover updates.
 - Own latte photo for the coffee mug (currently traced from a stock photo).
+- Decision on slips vs. DM Sans link row, promoting Wivme, and Figma badge / mug stain polish.
 
 ## Ideas
 

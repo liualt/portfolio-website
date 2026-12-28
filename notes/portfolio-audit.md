@@ -30,12 +30,12 @@ Summary of the 2026-12-14 market research so it stays in the repo:
 
 ## 1. Credibility bugs to fix first
 
-### Résumé (`public/Eklavya-Nathani-Resume.pdf`, then remake `src/assets/resume/page-1.svg`)
+### Résumé (`designs/resume/resume.tex`, `public/Eklavya-Nathani-Resume.pdf`, `src/assets/resume/page-1.svg`)
 
-- [ ] **Pizzaloca bullet 2 is a copy-paste from Plenova:** it says "Designed labels for drinks using Figma & Mockup in Adobe Photoshop" under a pizza shop.
-- [ ] **Plenova contradiction:** the résumé says "milk-based protein drink brand", while the bottle labels say "Plant-based flavoured Protein" and "Lactose-free".
-- [ ] **Typos:** "Led and mentored team of 12 students to in Figma" (`to in`) and "reccomendation" under Hexathon 2026.
-- [ ] **LinkedIn URL and dates:** check `linkedin.com/eklavya` (likely missing `/in/`) and confirm the timeline between VIT (`July, 2025 - Present`) and `Wivme, VIT TBI` (`Sept 2024 - Jan 2025`).
+- [x] **Pizzaloca bullet 2 copy-paste error:** resolved in rebuilt Product Design résumé.
+- [x] **Plenova contradiction:** resolved (removed Dribbble `milk-based` link and moved Plenova to commented Brand variant).
+- [x] **Typos & ATS/typesetting:** rebuilt in Inter via XeLaTeX with Experience first, Skills at the bottom, org descriptors, clean ASCII ATS extraction, and zero widows; desk SVG regenerated.
+- [x] **LinkedIn URL and dates:** verified `https://www.linkedin.com/in/eklavya-nathani-16135a196/` and Wivme dates (`Sep 2025 – Dec 2025`).
 
 ### Project artwork in Figma (`designs/` and `src/assets/projects/`)
 
@@ -47,19 +47,19 @@ Summary of the 2026-12-14 market research so it stays in the repo:
 
 ### Site placeholders
 
-- [ ] Add the real LinkedIn profile URL in `src/data/site.ts` (currently falls back to `#linkedin`).
-- [ ] Replace `[role]`, `[year]`, `[one line on the problem or result]`, `[about me]` and `Lorem ipsum` across `src/content/projects/` and `src/data/site.ts`.
+- [x] Add the real LinkedIn profile URL in `src/data/site.ts`.
+- [x] Replace `Lorem ipsum` and placeholder case study pages: FFCSinator, Lume and Udemy redesign are written and tightened; Plenova moved to the canvas viewer; confirmed metadata filled for Wivme and Plenova. (`[about me]` in `src/data/site.ts` and viewer-only metadata for Pizzaloca/Music player still await Eklavya.)
 
 ## 2. Website UX, visual and positioning changes
 
 - [ ] **Clickable navigation and contact row:** replace the Résumé and LinkedIn paper slips (`HomeActions.astro`) with a plain DM Sans link row under the intro: UI/UX Work, Brand Work, Email and LinkedIn. Clicking either work link glides the canvas to that section. Keeping the physical folded résumé sheet on the desk removes the duplicate résumé on load and puts Email on the home page.
-- [ ] **Quiet return to centre:** add an on-screen control (or "Tidy up") that appears once the visitor pans away, so keyboardless users and phone visitors do not have to guess the `Home` key.
+- [x] **Quiet return to centre:** added a `.corner-patch` "Back to centre" control in `Home.astro` and `home.ts` that appears once the visitor pans past `RECENTRE_SHOW_DISTANCE` or pinches in.
 - [ ] **Mobile opening screen:** at `390×700` no recognizable work shows on load, and at `360×560` the drag hint drops below the viewport. Surface at least one featured UI/UX print or immediate clickable path into work in the phone composition.
 - [ ] **Rewrite the intro (`src/data/site.ts`):** drop "intentional and intuitive experiences" (reads as generic filler) and stop leading with the CSE degree. Lead with designing and shipping product interfaces, letting CSE and AI workflows read as an advantage.
 - [ ] **Weight UI/UX over Brand Design:** on the 50/50 split, Plenova's warm cream label and Pizzaloca's red cards currently grab the eye harder than the dark phone grids on the left. Give UI/UX work primary visual weight and first focus.
-- [ ] **Hide clipped section headers on load (`src/scripts/canvas/captions.ts`):** `hideCutCaptions` hides cut `.caption` nodes, but misses `.area .head`, leaving fragments like `"n in Figma"` and `"Logo"` sliced at the edges on 1440px and 1920px screens.
+- [x] **Hide clipped section headers on load (`src/scripts/canvas/captions.ts`):** `hideCutCaptions` now hides both `.caption` and `.area .head` nodes clipped at the screen's edge on load.
 - [ ] **Desk props polish:** refine the coffee mug's stain from a flat grey disc into a subtle dried coffee ring or remove it. Decide whether the saturated Figma badge moves near the UI/UX section, tones down or gets dropped (it fights the quiet stationery palette and reads like a generic designer prop, unlike the personal CodeChef ID card).
-- [ ] **Missing pages and areas:** build the About and Contact area (bio, Email, LinkedIn, confirmed hackathon wins and texture credits) and a plain paper 404 page linking back to `/`.
+- [ ] **Missing pages and areas:** plain paper 404 page (`src/pages/404.astro`) is done; still need the About and Contact area (bio, Email, LinkedIn, confirmed hackathon wins and texture credits).
 
 ## 3. Project cover art direction (in Figma)
 
