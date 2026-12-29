@@ -44,10 +44,10 @@ Figma source files:
 - **Music player (CodeChef tasks):** `https://www.figma.com/design/dlgQzTuSZwtjoK7Z489frp/Codechef-tasks`
 - **Lume (Hexathon):** `https://www.figma.com/design/DCVCmiJneznq73REftvBWs/Hexathon`
 
-- [ ] **Udemy redesign:** fix "Reccomended", "Marketting" (6 nodes), "by Linsday Marsh" (duplicated across Graphic Design and Data Science with identical `5.0` ratings and `₹399.00` prices), "Digital marker" (instead of "Digital marketing") and duplicated ongoing course rows.
-- [ ] **Wivme:** pick one name across the site and screens (site says `Wivme`, onboarding screen says `WISME`). Replace `"Example topic"` placeholder chips with real subjects. Fix `"Date of Birth"` using a padlock icon instead of a calendar icon, align the third input's X offset (`17` to `20`) and remove all 5 double spaces in the transcript (`"Each  packet"`, `"and  error-checking"`, `"reliable  communication"`, `"network  resources"`, `"routed  "`).
-- [ ] **Lume:** fix double space in `"Find the books  and movies"` and space before semicolon in `"No distractions ; no judging"`. Replace the repeated Zootopia entries (currently in all three carousels plus onboarding, even under `"Ready for fast-paced thrillers?"`). Stop `"Add to watchlist"` from clipping over the `Cast` avatars on screen 3.
-- [ ] **Music player:** fix Kanye West's *"I Wonder"* being tagged `Romantic, Rock, Britrock` (copied from Coldplay's *"Yellow"*). Vary the identical `1:02 / 3:27` timestamps and waveforms, and align *"Yellow"* with a warm yellow palette instead of red.
+- [ ] **Udemy redesign:** `"Reccomended"`, `"by Linsday Marsh"`, and duplicated Data Science cards/ratings/prices are fixed and re-exported. Remaining on Ongoing courses (blocked in Figma cloud by missing `SF Pro Display`): `"Marketting"` (6 nodes), `"Digital marker"`, and duplicated ongoing rows 3–4.
+- [x] **Wivme:** renamed `WISME` to `Wivme`, replaced all `"Example topic"` chips with 6 balanced CS subjects, aligned `"Date of Birth"` input (`x: 17` to `20`) with a lime calendar icon, removed all 5 double spaces in the transcript, and re-exported all 4 screens.
+- [ ] **Lume:** fix double space in `"Find the books  and movies"` (`34:967`) and space before semicolon in `"No distractions ; no judging"` (`34:966`), flip `Skip` to `Continue` on final onboarding (`63:547`), shift Cast section up 57 px on Movie Detail (`60:141`) to clear `"Add to watchlist"`, and swap repeated Zootopia poster images.
+- [x] **Music player:** fixed Kanye West's *"I Wonder"* genre tags (`Hip-Hop`, `Pop Rap`, `Soul`), varied timestamps and waveform progress across all 3 screens, fixed *I Wonder*'s waveform mask alignment, and re-exported all 4 screens.
 - [ ] **OSCA:** keep off the canvas until the hero placeholder (`"Lorem Ipsum Dolor sit is a dummy text used as a placeholder"`) and repeated clock icons are replaced.
 
 ### Site placeholders
