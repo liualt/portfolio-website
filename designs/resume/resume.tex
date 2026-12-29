@@ -1,199 +1,191 @@
-% Compile with XeLaTeX (uses EB Garamond and IBM Plex Sans; both are pre-installed on Overleaf with XeLaTeX).
-\documentclass[letterpaper,10pt]{article}
+% Original template: Jake Gutierrez, based on https://github.com/sb2nov/resume (MIT License)
+\documentclass[letterpaper,11pt]{article}
 
-\usepackage{fontspec}
-\usepackage[left=0.64in, right=0.64in, top=0.54in, bottom=0.50in]{geometry}
-\usepackage{xcolor}
-\usepackage{enumitem}
-\usepackage{hyperref}
+\usepackage{lmodern}
 \usepackage{microtype}
-
-\setmainfont{IBMPlexSans}[
-  Extension      = .otf,
-  UprightFont    = *-Regular,
-  BoldFont       = *-SemiBold,
-  ItalicFont     = *-Italic,
-  BoldItalicFont = *-SemiBoldItalic,
-  RawFeature     = {-calt;-liga},
-]
-\newfontfamily\plexmed{IBMPlexSans}[
-  Extension   = .otf,
-  UprightFont = *-Medium,
-  ItalicFont  = *-MediumItalic,
-  RawFeature  = {-calt;-liga},
-]
-\newfontfamily\displayfont{EBGaramond}[
-  Extension      = .otf,
-  UprightFont    = *-Regular,
-  ItalicFont     = *-Italic,
-  BoldFont       = *-Medium,
-  BoldItalicFont = *-MediumItalic,
-]
-
-% Deep orange for section headers only, classic blue for links, and warm archival ink.
-\definecolor{headerorange}{HTML}{B83B0B}
-\definecolor{linkblue}{HTML}{1E40AF}
-\definecolor{ink}{HTML}{1E1D1B}
-\definecolor{body}{HTML}{2B2A26}
-\definecolor{muted}{HTML}{59554F}
-\definecolor{bulletmark}{HTML}{7A756D}
-
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{multicol}
+\input{glyphtounicode}
 \hypersetup{
   colorlinks=true,
-  urlcolor=linkblue,
-  linkcolor=linkblue,
-  pdfauthor={Eklavya Nathani},
-  pdftitle={Eklavya Nathani, UI/UX Designer},
+  linkcolor=blue,
+  filecolor=blue,
+  urlcolor=MidnightBlue,
+  pdfpagemode=FullScreen,
 }
 
-\pagestyle{empty}
-\setlength{\parindent}{0pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-0.35in}
+\addtolength{\textheight}{1.0in}
+
 \urlstyle{same}
+
+\raggedbottom
 \raggedright
-\hyphenpenalty=10000
-\exhyphenpenalty=10000
+\setlength{\tabcolsep}{0in}
 
-% Section headings: sentence-case EB Garamond italic in deep orange, separated by space with no rules.
-\newcommand{\resumesection}[1]{%
-  \par\vspace{14pt}%
-  {\displayfont\bfseries\itshape\fontsize{13.5}{16}\selectfont\color{headerorange}#1}%
-  \par\vspace{5.5pt}%
+% Single shared left edge across headings and entries; only bullets indent.
+\setlength{\parindent}{0pt}
+\newlength{\resumeIndent}
+\setlength{\resumeIndent}{0in}
+
+\titleformat{\section}
+  {\scshape\raggedright\large}
+  {}{0em}{}[\color{black}\titlerule]
+\titlespacing*{\section}{0pt}{11pt}{6pt}
+
+\pdfgentounicode=1
+
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1}
+  }
 }
 
-\newcommand{\entry}[4]{%
-  \noindent\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
-    {\fontsize{10}{12.5}\selectfont\bfseries\color{ink}#1} &
-    {\fontsize{8.8}{11.5}\selectfont\color{muted}#2} \\[1.5pt]
-    {\fontsize{9.2}{12}\selectfont{\plexmed\color{body}#3}{\color{muted}, #4}} & \\
-  \end{tabular*}%
-  \par\vspace{3pt}%
+\newcommand{\resumeSubheading}[4]{
+  \item
+  \begin{tabular*}{\linewidth}[t]{l@{\extracolsep{\fill}}r}
+    \textbf{#1} & #2 \\
+    \textit{\small#3} & \textit{\small #4} \\
+  \end{tabular*}
 }
 
-\newcommand{\project}[4]{%
-  \noindent\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
-    {\fontsize{10}{12.5}\selectfont\bfseries\color{ink}#1}\hspace{7pt}{\fontsize{8.8}{11.5}\selectfont\plexmed#2} &
-    {\fontsize{8.8}{11.5}\selectfont\color{muted}#4} \\[1.5pt]
-    {\fontsize{9.1}{12}\selectfont\color{muted}#3} & \\
-  \end{tabular*}%
-  \par\vspace{3pt}%
+\newcommand{\resumeSubSubheading}[2]{
+  \item
+  \begin{tabular*}{\linewidth}[t]{l@{\extracolsep{\fill}}r}
+    \textit{\small#1} & \textit{\small #2} \\
+  \end{tabular*}
 }
 
-\newcommand{\clink}[2]{\href{#1}{{\plexmed\color{linkblue}#2}}}
-
-\newcommand{\skillrow}[2]{%
-  {\fontsize{9.2}{13.5}\selectfont\noindent\hangindent=1.02in\hangafter=1%
-  \makebox[1.02in][l]{\bfseries\color{ink}#1}{\color{body}#2}\par}%
+\newcommand{\resumeProjectHeading}[2]{
+  \item
+  \begin{tabular*}{\linewidth}{l@{\extracolsep{\fill}}r}
+    \small#1 & #2 \\
+  \end{tabular*}
 }
 
-\newenvironment{bullets}{%
-  \begin{itemize}[
-    leftmargin=11.5pt,
-    labelsep=5.5pt,
-    itemsep=2.8pt,
-    topsep=1.5pt,
-    parsep=0pt,
-    partopsep=0pt,
-    label={\color{bulletmark}\fontsize{8.8}{11.5}\selectfont--}
-  ]\fontsize{9.2}{13.6}\selectfont\color{body}%
-}{\end{itemize}\vspace{9pt}}
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=\resumeIndent, label={}, itemsep=6pt, topsep=0pt, parsep=0pt, partopsep=0pt]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=12pt, labelsep=5pt, itemsep=2pt, topsep=4pt, parsep=0pt, partopsep=0pt]}
+\newcommand{\resumeItemListEnd}{\end{itemize}}
 
 \begin{document}
 
-% Header: plain white paper, bottom-aligned columns so role and email share a baseline.
-\noindent\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}r@{}}
-  \begin{tabular}[b]{@{}l@{}}
-    {\displayfont\itshape\fontsize{28}{29}\selectfont\color{ink}Eklavya Nathani} \\[4pt]
-    {\plexmed\fontsize{10.5}{12.5}\selectfont\color{muted}UI/UX Designer}
-  \end{tabular}
-  &
-  \begin{tabular}[b]{@{}r@{}}
-    {\fontsize{9}{12.8}\selectfont\clink{https://www.eklavyanathani.me}{eklavyanathani.me}} \\[2pt]
-    {\fontsize{9}{12.8}\selectfont\clink{https://www.linkedin.com/in/eklavya-nathani-16135a196/}{linkedin.com/in/eklavya-nathani}} \\[2pt]
-    {\fontsize{9}{12.8}\selectfont\clink{mailto:eklavya.nathani@gmail.com}{eklavya.nathani@gmail.com}}
-  \end{tabular}
+\begin{tabular*}{\linewidth}{l@{\extracolsep{\fill}}r}
+  \textbf{\Huge \scshape Eklavya Nathani} & \small \href{https://www.eklavyanathani.me}{eklavyanathani.me} $|$ \href{https://www.linkedin.com/in/eklavya-nathani-16135a196/}{LinkedIn} \\[3pt]
+  \textbf{\Large UI/UX \& Product Designer} & \small \href{mailto:eklavya.nathani@gmail.com}{eklavya.nathani@gmail.com} \\
 \end{tabular*}
+\vspace{4pt}
 
-\vspace{6pt}
+\section{Skills}
+\resumeSubHeadingListStart
+  \item
+  \small{\textbf{Design:} UI/UX, Product Design, Design Systems, Wireframing, Prototyping, Brand Identity}\\[3pt]
+  \small{\textbf{Tools \& AI:} Figma, Dev Mode, Variables, Figma Make, Figma MCP, FigJam, Photoshop, Claude Code, Codex}\\[3pt]
+  \small{\textbf{Development:} HTML, CSS, Tailwind CSS, React, Next.js, TypeScript, Git, GitHub}
+\resumeSubHeadingListEnd
 
-\resumesection{Experience}
+\section{Experience}
+\resumeSubHeadingListStart
+  %\resumeSubheading
+  %{UI/UX Designer}{Dec 2026 -- Present}
+  %{Riviera -- Cultural festival}{Vellore, India}
+  %\resumeItemListStart
+  %  \resumeItem{Designed the end-to-end events flow for VIT's flagship cultural fest, serving \textbf{[X]+} visitors and \textbf{[X]+} bookings.}
+  %  \resumeItem{Created the full UX flow and steps across \textbf{[X]+} events to keep discovery and registration clear.}
+  %  \resumeItem{Handled handoff in Figma, partnering with the web team on responsive layouts on web and mobile.}
+  %  \resumeItem{Co-designed the fest's visual identity and shared UI system to keep pages consistent across the site.}
+  %\resumeItemListEnd
 
-%\entry{UI/UX Designer}{Dec 2026 -- Present}{Riviera}{VIT flagship cultural festival}
-%\begin{bullets}
-%  \item Designed the end-to-end event discovery and registration web flow serving [X]+ visitors and [X]+ bookings.
-%  \item Handed off responsive desktop and mobile layouts in Figma and co-designed the shared UI system with the web team.
-%\end{bullets}
+  \resumeSubheading
+  {UI/UX \& Web Designer}{Oct 2026 -- Present}
+  {CodeChef-VIT}{Vellore, India}
+  \resumeItemListStart
+    \resumeItem{Redesigned \href{https://ffcs.codechefvit.com}{FFCSinator}, a course planner serving \textbf{39K+} concurrent users \& \textbf{141K+} views; full \href{https://www.eklavyanathani.me/work/ffcsinator}{case study}.}
+    \resumeItem{Replaced 21 school pills with a setup dialog and reworked multi-slot picking, time filters, and undo.}
+    \resumeItem{\textbf{Shipped the redesign} in Next.js, React, and Tailwind across \textbf{12 merged PRs} on \href{https://github.com/CodeChefVIT/ffcs}{GitHub} from Figma.}
+  \resumeItemListEnd
 
-\entry{UI/UX \& Web Designer}{Oct 2026 -- Present}{CodeChef-VIT}{student developer chapter building campus web apps}
-\begin{bullets}
-  \item Redesigned \clink{https://ffcs.codechefvit.com}{FFCSinator}, a web course planner serving 39K+ concurrent users and 141K+ views (\clink{https://www.eklavyanathani.me/work/ffcsinator}{Case~study}).
-  \item Replaced 21 school-filter pills with a guided setup dialog and reworked multi-slot scheduling, time filters, and undo flows to reduce registration friction.
-  \item Shipped the redesign in Next.js, React, and Tailwind across 12 merged PRs (\clink{https://github.com/CodeChefVIT/ffcs}{GitHub}) from Figma specs.
-\end{bullets}
+  \resumeSubheading
+  {Web \& Graphic Designer}{Oct 2026 -- Present}
+  {Google Developer Groups on Campus VIT Vellore}{Vellore, India}
+  \resumeItemListStart
+    \resumeItem{Co-designed the \href{https://devjams.dscvit.com/}{DevJams '26} \textbf{logo and landing page} serving \textbf{7K+} visitors \& \textbf{134K+} views.}
+    \resumeItem{Handed off DevJams '26 landing page to devs using Figma Prototypes, Dev Mode, and motion specs.}
+    \resumeItem{Designed blog covers, LinkedIn, and Instagram posts for chapter publications and events.}
+  \resumeItemListEnd
 
-\entry{Web \& Graphic Designer}{Oct 2026 -- Present}{Google Developer Groups on Campus VIT}{campus developer community}
-\begin{bullets}
-  \item Co-designed the \clink{https://devjams.dscvit.com/}{DevJams '26} identity and responsive landing page, serving 7K+ visitors and 134K+ views.
-  \item Partnered with engineers to ship via interactive Figma prototypes, Dev Mode specs, and motion guidelines.
-\end{bullets}
+  \resumeSubheading
+  {UI/UX Design Intern}{Sep 2025 -- Dec 2025}
+  {Wivme AI}{Vellore, India}
+  \resumeItemListStart
+    \resumeItem{Turned a founder pitch into \href{https://dribbble.com/shots/26715490-Wisme-App-Design-and-Study}{15+ MVP screens} for a podcast-style revision app in \textbf{4 weeks}.}
+    \resumeItem{Led the \textbf{0 \(\rightarrow\) 1 brand identity and core UX flows} for onboarding and synced-audio playback.}
+  \resumeItemListEnd
+\resumeSubHeadingListEnd
 
-\entry{UI/UX Design Intern}{Sep 2025 -- Dec 2025}{Wivme AI}{early-stage AI EdTech startup}
-\begin{bullets}
-  \item Turned a founder pitch into 15+ mobile MVP screens for an AI podcast-style revision app in 4 weeks.
-  \item Led the 0-to-1 brand identity and core mobile UX flows for topic onboarding and synced-audio playback, iterating with the founder and developers toward a working MVP.
-\end{bullets}
-\vspace{-9pt}
+\section{Projects}
+\resumeSubHeadingListStart
 
-\resumesection{Projects}
+  \resumeProjectHeading
+  {\textbf{\href{https://www.eklavyanathani.me/work/lume}{Lume}} $|$ \emph{Figma} $|$ \emph{UI/UX, Brand Design}}{Feb 2026}
+  \resumeItemListStart
+    \resumeItem{Designed a book and movie discovery app with \textbf{10 screens} in \textbf{24 hrs}, winning Hexathon 2026 Best Freshers.}
+    \resumeItem{Developed UI/UX Design system working up from user research and wireframing to a prototyped application in Figma.}
+  \resumeItemListEnd
 
-\project{Lume}{\clink{https://www.eklavyanathani.me/work/lume}{Case study}}{Mobile app, UI/UX and brand design (Figma)}{Feb 2026}
-\begin{bullets}
-  \item Designed a 10-screen book and film discovery mobile app in 24 hours, winning Hexathon 2026 Best Freshers.
-  \item Built a component system from user research and wireframes to a clickable prototype, cutting onboarding from 6 picks to 3 with a thumb-zone Watch/Read toggle.
-\end{bullets}
+  \resumeProjectHeading
+  {\textbf{\href{https://github.com/Ujjwal160107/vivaad-radar}{Vivaad Radar}} $|$ \emph{Figma, React, Tailwind} $|$ \emph{UI/UX, Product Design}}{Aug 2026}
+  \resumeItemListStart
+    \resumeItem{Designed the UX and visual system for a land-litigation risk tool, \textbf{winning Innohack 2.0}.}
+    \resumeItem{Shipped citizen lookup, dispute timeline, and officer heatmap flows in React and Tailwind.}
+  \resumeItemListEnd
 
-\project{Vivaad Radar}{\clink{https://github.com/Ujjwal160107/vivaad-radar}{GitHub}}{Web app, product design and frontend (Figma, React, Tailwind)}{Aug 2026}
-\begin{bullets}
-  \item Designed UX flows and visual system for a civic-tech land-litigation risk tool, winning Innohack 2.0 (\clink{https://lnkd.in/p/gBBM7c5q}{Award}).
-  \item Shipped citizen lookup, dispute timeline, and officer risk-heatmap dashboards in React and Tailwind.
-\end{bullets}
-\vspace{-9pt}
+  \resumeProjectHeading
+  {\textbf{\href{https://dribbble.com/shots/26490370-Plenova-milk-based-protein-drink}{Plenova}} $|$ \emph{Figma, Photoshop} $|$ \emph{Product, Web, Brand Design}}{Feb 2025 -- Mar 2025}
+  \resumeItemListStart
+    \resumeItem{Designed the brand identity, logo, and packaging labels with \href{https://dribbble.com/shots/26490370-Plenova-milk-based-protein-drink}{mockups} for a plant-based protein drink.}
+  \resumeItemListEnd
+\resumeSubHeadingListEnd
 
-% Brand/Visual variant block — uncomment for brand or agency applications:
-%\project{Plenova}{}{Brand identity, packaging and D2C web (Figma, Photoshop)}{Feb 2025 -- Mar 2025}
-%\begin{bullets}
-%  \item Designed the brand identity, logo, packaging labels, and D2C landing page for a plant-based protein drink.
-%\end{bullets}
+\section{Education}
+\resumeSubHeadingListStart
+  \resumeSubheading
+  {Vellore Institute of Technology}{Vellore, India}
+  {B.Tech in Computer Science Engineering}{Jul 2025 -- May 2029}
+\resumeSubHeadingListEnd
 
-\resumesection{Education}
+\section{Awards \& Achievements}
+\begin{itemize}[leftmargin=12pt, labelsep=5pt, itemsep=2pt, topsep=4pt, parsep=0pt, partopsep=0pt]
+  \item \small{\textbf{SIH 2026 National Round Qualifier}: Co-conceived the product and led UX, branding, and front-end build.}
 
-\noindent\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
-  {\fontsize{10}{12.5}\selectfont\bfseries\color{ink}Vellore Institute of Technology} &
-  {\fontsize{8.8}{11.5}\selectfont\color{muted}Jul 2025 -- May 2029} \\[1.5pt]
-  {\fontsize{9.2}{12}\selectfont\color{body}B.Tech in Computer Science and Engineering} &
-  {\fontsize{8.6}{11.5}\selectfont\color{muted}Vellore, India} \\
-\end{tabular*}
+  \item \small{\textbf{Hexathon 2026 Best Freshers}: Conceived and designed ``Lume'', a book \& movie recommender, in 24 hrs.}
 
-\resumesection{Achievements}
+  \item \small{\href{https://lnkd.in/p/gBBM7c5q}{\textbf{Innohack 2.0 Winner}}: Co-conceived \href{https://github.com/Ujjwal160107/vivaad-radar}{Vivaad Radar} for land records, crafting UX and front-end build.}
 
-\begin{itemize}[
-  leftmargin=11.5pt,
-  labelsep=5.5pt,
-  itemsep=3.5pt,
-  topsep=0pt,
-  parsep=0pt,
-  partopsep=0pt,
-  label={\color{bulletmark}\fontsize{8.8}{11.5}\selectfont--}
-]\fontsize{9.2}{13.6}\selectfont\color{body}
-  \item {\bfseries\color{ink}SIH 2026 National Round Qualifier:} Co-conceived the product and led UX, branding, and front-end build.
-  \item {\bfseries\color{ink}Equinox 2026 Winner:} Ideated the concept and shipped a playable demo with the full web front-end (\clink{https://lnkd.in/p/gVzj7FTD}{Award}).
+  \item \small{\href{https://lnkd.in/p/gVzj7FTD}{\textbf{Equinox 2026 Winner}}: Ideated the concept and shipped a playable Godot demo plus full front-end.}
 \end{itemize}
-
-\resumesection{Skills}
-
-\skillrow{Product \& UX}{UI/UX Design, Product Design, Design Systems, Wireframing, Prototyping, Responsive Web, Mobile Apps}%
-\vspace{4pt}%
-\skillrow{Tools \& AI}{Figma, Dev Mode, Variables, FigJam, Figma MCP, Figma Make, Claude Code, Codex, Photoshop}%
-\vspace{4pt}%
-\skillrow{Frontend}{HTML, CSS, Tailwind CSS, React, Next.js, TypeScript, Git, GitHub}%
 
 \end{document}
