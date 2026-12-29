@@ -39,8 +39,13 @@ Summary of the 2026-12-14 market research so it stays in the repo:
 
 ### Project artwork in Figma (`designs/` and `src/assets/projects/`)
 
-- [ ] **Udemy redesign:** fix "Reccomended", "by Linsday Marsh" (duplicated across Graphic Design and Data Science with identical `5.0` ratings and `₹399.00` prices), "Digital marker" (instead of "Digital marketing") and duplicated ongoing course rows.
-- [ ] **Wivme:** pick one name across the site and screens (site says `Wivme`, onboarding screen says `WISME`). Replace `"Example topic"`, `"Exam. topic"` and `"Example to"` placeholder chips with real subjects. Fix `"Date of Birth"` using a padlock icon instead of a calendar icon, align the third input's width and remove double spaces in the transcript (`"Each  packet"`, `"network  resources"`).
+Figma source files:
+- **Udemy redesign (plus Wivme/WISME & Music player copies):** `https://www.figma.com/design/FewaktW35JkHMh5bhUBIBK/ACMVIT-tasks`
+- **Music player (CodeChef tasks):** `https://www.figma.com/design/dlgQzTuSZwtjoK7Z489frp/Codechef-tasks`
+- **Lume (Hexathon):** `https://www.figma.com/design/DCVCmiJneznq73REftvBWs/Hexathon`
+
+- [ ] **Udemy redesign:** fix "Reccomended", "Marketting" (6 nodes), "by Linsday Marsh" (duplicated across Graphic Design and Data Science with identical `5.0` ratings and `₹399.00` prices), "Digital marker" (instead of "Digital marketing") and duplicated ongoing course rows.
+- [ ] **Wivme:** pick one name across the site and screens (site says `Wivme`, onboarding screen says `WISME`). Replace `"Example topic"` placeholder chips with real subjects. Fix `"Date of Birth"` using a padlock icon instead of a calendar icon, align the third input's X offset (`17` to `20`) and remove all 5 double spaces in the transcript (`"Each  packet"`, `"and  error-checking"`, `"reliable  communication"`, `"network  resources"`, `"routed  "`).
 - [ ] **Lume:** fix double space in `"Find the books  and movies"` and space before semicolon in `"No distractions ; no judging"`. Replace the repeated Zootopia entries (currently in all three carousels plus onboarding, even under `"Ready for fast-paced thrillers?"`). Stop `"Add to watchlist"` from clipping over the `Cast` avatars on screen 3.
 - [ ] **Music player:** fix Kanye West's *"I Wonder"* being tagged `Romantic, Rock, Britrock` (copied from Coldplay's *"Yellow"*). Vary the identical `1:02 / 3:27` timestamps and waveforms, and align *"Yellow"* with a warm yellow palette instead of red.
 - [ ] **OSCA:** keep off the canvas until the hero placeholder (`"Lorem Ipsum Dolor sit is a dummy text used as a placeholder"`) and repeated clock icons are replaced.
