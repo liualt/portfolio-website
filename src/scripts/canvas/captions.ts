@@ -14,11 +14,11 @@ export function hideCutCaptions(viewport: HTMLElement, sheet: HTMLElement) {
   const inside = (r: DOMRect, v: DOMRect) => r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom;
   const outside = (r: DOMRect, v: DOMRect) => r.right <= v.left || r.left >= v.right || r.bottom <= v.top || r.top >= v.bottom;
 
-  /** Mark the captions the screen's edge cuts right now. Only before the visitor has panned. */
+  /** Mark the captions and section headers the screen's edge cuts right now. Only before the visitor has panned. */
   const mark = () => {
     const v = viewport.getBoundingClientRect();
     for (const c of cut) delete c.dataset.cut;
-    cut = [...sheet.querySelectorAll<HTMLElement>('.caption')].filter((c) => {
+    cut = [...sheet.querySelectorAll<HTMLElement>('.caption, .area .head')].filter((c) => {
       const r = c.getBoundingClientRect();
       return r.width > 0 && !inside(r, v) && !outside(r, v);
     });

@@ -581,6 +581,13 @@
        rail on desktop and stack cleanly on narrow screens. With a 66rem sheet and 21rem rail, prose
        runs flush to the right edge of the hairline while staying under 80 characters per line. */
     --case-width: 66rem;
+    --case-heading-font: var(--heading-weight) var(--case-heading-size) / 1.18 var(--font-text);
+    --case-label-font: 500 var(--case-caption-size) / 1.3 var(--font-ui);
+    --case-caption-font: var(--case-caption-size) / 1.45 var(--font-ui);
+    --case-caption-gap: calc(var(--line) * 0.45);
+    --case-prose-gap: calc(var(--line) * 0.75);
+    --case-lead-measure: 48ch;
+    --case-spread-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     --case-rail: 21rem;
     --case-top: clamp(3rem, 5vw, 5rem);
     --case-gutter: clamp(1.5rem, 3.5vw, 3.5rem);
@@ -588,8 +595,21 @@
     --case-block-gap: clamp(1.5rem, 2.75vw, 2.5rem);
     --case-hairline: color-mix(in srgb, var(--color-text) 16%, transparent);
     --case-chip-bg: color-mix(in srgb, var(--color-text) 7%, transparent);
+    --case-tag-before-border: color-mix(in srgb, var(--color-text) 28%, transparent);
+    --case-tag-size: 0.75rem;
+    --case-tag-padding: 0.16rem 0.5rem;
+    --case-tag-gap: 0.55rem;
     --case-backdrop: rgb(24 23 20 / 0.8);
     --case-figure-compact: 22rem;
+    --case-screen-max: 17rem;
+    --case-screen-gap: clamp(0.75rem, 2vw, 1.5rem);
+    --case-compare-phone: 14rem;
+    --case-compare-gap: clamp(1.25rem, 2.25vw, 2rem);
+    --case-callout-size: 0.875rem;
+    --case-pin-size: 1.35rem;
+    --case-pin-ring: 2px;
+    --case-arrow-stroke: 1.5px;
+    --case-arrow-halo: 4px;
     --case-fact-min: 9.5rem;
     --case-anchor-offset: calc(max(var(--switcher-inset), env(safe-area-inset-top)) + var(--target-min) + var(--line) / 2);
     --case-lightbox-width: min(94vw, 88rem);

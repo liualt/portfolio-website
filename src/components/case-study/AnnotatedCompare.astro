@@ -1,0 +1,490 @@
+---
+// Side-by-side before/after phone comparison with margin callouts and real SVG arrows pointing to
+// the exact elements on each screen. On narrow screens, arrows collapse cleanly to numbered pins
+// paired with the callouts below each phone. Clicking either phone opens the page lightbox.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+export interface Callout {
+  title: string;
+  body: string;
+  /** Target point on the phone image as a percentage (0-100). */
+  x: number;
+  y: number;
+}
+
+interface Props {
+  before: ImageMetadata;
+  beforeAlt: string;
+  beforeLabel?: string;
+  after: ImageMetadata;
+  afterAlt: string;
+  afterLabel?: string;
+  beforeCallouts: Callout[];
+  afterCallouts: Callout[];
+}
+
+const {
+  before,
+  beforeAlt,
+  beforeLabel = 'Original',
+  after,
+  afterAlt,
+  afterLabel = 'Redesign',
+  beforeCallouts,
+  afterCallouts,
+} = Astro.props;
+
+function splitCompareLabel(label: string, fallbackTag: string) {
+  const colonMatch = label.match(/^([^:]+):\s*(.+)$/);
+  if (colonMatch) return { tag: colonMatch[1], text: colonMatch[2] };
+  const prefixMatch = label.match(/^(Original|Redesigned|Redesign|Before|After)\s+(.+)$/);
+  if (prefixMatch) return { tag: prefixMatch[1], text: prefixMatch[2] };
+  return { tag: label || fallbackTag, text: '' };
+}
+
+const beforeHead = splitCompareLabel(beforeLabel, 'Original');
+const afterHead = splitCompareLabel(afterLabel, 'Redesign');
+
+const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<div class="annotated" data-annotated-compare data-marker-id={markerId}>
+  <svg class="annotated-arrows" aria-hidden="true">
+    <defs>
+      <marker
+        id={markerId}
+        viewBox="0 0 10 10"
+        refX="8.5"
+        refY="5"
+        markerWidth="6.5"
+        markerHeight="6.5"
+        orient="auto-start-reverse"
+      >
+        <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="arrow-head" />
+      </marker>
+    </defs>
+    <g class="arrow-layer"></g>
+  </svg>
+
+  <div class="annotated-stage">
+    <figure class="phone-col phone-before">
+      <p class="phone-label">
+        <span class="phone-tag phone-tag-before">{beforeHead.tag}</span>
+        {beforeHead.text && <span class="phone-label-text">{beforeHead.text}</span>}
+      </p>
+      <div class="phone-wrap">
+        <button
+          type="button"
+          class="phone-frame"
+          data-zoomable
+          data-zoom-caption={beforeAlt}
+          aria-label={`Inspect full size: ${beforeLabel}`}
+        >
+          <Image
+            src={before}
+            alt={beforeAlt}
+            widths={[440, 880]}
+            sizes="(min-width: 56rem) 14rem, 17rem"
+            loading="lazy"
+            decoding="async"
+            data-phone-img="before"
+          />
+        </button>
+        <ol class="pins" aria-hidden="true">
+          {
+            beforeCallouts.map((item, i) => (
+              <li class="pin" style={`left: ${item.x}%; top: ${item.y}%;`}>
+                {i + 1}
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </figure>
+
+    <ol class="notes notes-before" role="list" aria-label={`${beforeLabel} callouts`}>
+      {
+        beforeCallouts.map((item, i) => (
+          <li class="note" data-side="before" data-x={item.x} data-y={item.y}>
+            <span class="note-num" aria-hidden="true">{i + 1}</span>
+            <div class="note-copy">
+              <p class="note-title">{item.title}</p>
+              <p class="note-body">{item.body}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <figure class="phone-col phone-after">
+      <p class="phone-label">
+        <span class="phone-tag phone-tag-after">{afterHead.tag}</span>
+        {afterHead.text && <span class="phone-label-text">{afterHead.text}</span>}
+      </p>
+      <div class="phone-wrap">
+        <button
+          type="button"
+          class="phone-frame"
+          data-zoomable
+          data-zoom-caption={afterAlt}
+          aria-label={`Inspect full size: ${afterLabel}`}
+        >
+          <Image
+            src={after}
+            alt={afterAlt}
+            widths={[440, 880]}
+            sizes="(min-width: 56rem) 14rem, 17rem"
+            loading="lazy"
+            decoding="async"
+            data-phone-img="after"
+          />
+        </button>
+        <ol class="pins" aria-hidden="true">
+          {
+            afterCallouts.map((item, i) => (
+              <li class="pin" style={`left: ${item.x}%; top: ${item.y}%;`}>
+                {i + 1}
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </figure>
+
+    <ol class="notes notes-after" role="list" aria-label={`${afterLabel} callouts`}>
+      {
+        afterCallouts.map((item, i) => (
+          <li class="note" data-side="after" data-x={item.x} data-y={item.y}>
+            <span class="note-num" aria-hidden="true">{i + 1}</span>
+            <div class="note-copy">
+              <p class="note-title">{item.title}</p>
+              <p class="note-body">{item.body}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</div>
+
+<script>
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function drawArrows(root: HTMLElement) {
+    const svg = root.querySelector<SVGSVGElement>('.annotated-arrows');
+    const layer = svg?.querySelector<SVGGElement>('.arrow-layer');
+    if (!svg || !layer) return;
+
+    layer.replaceChildren();
+    // Skip drawing arrows when the SVG layer is hidden on narrow viewports.
+    if (getComputedStyle(svg).display === 'none') return;
+
+    const rootRect = root.getBoundingClientRect();
+    if (!rootRect.width || !rootRect.height) return;
+
+    svg.setAttribute('viewBox', `0 0 ${rootRect.width} ${rootRect.height}`);
+    const markerId = root.dataset.markerId ?? '';
+
+    const imgs = {
+      before: root.querySelector<HTMLImageElement>('img[data-phone-img="before"]'),
+      after: root.querySelector<HTMLImageElement>('img[data-phone-img="after"]'),
+    };
+
+    for (const note of root.querySelectorAll<HTMLLIElement>('.note')) {
+      const side = note.dataset.side as 'before' | 'after' | undefined;
+      if (!side) continue;
+      const img = imgs[side];
+      if (!img) continue;
+
+      const imgRect = img.getBoundingClientRect();
+      if (!imgRect.width || !imgRect.height) continue;
+
+      const title = note.querySelector<HTMLElement>('.note-title') ?? note;
+      const noteRect = note.getBoundingClientRect();
+      const titleRect = title.getBoundingClientRect();
+
+      const xPct = Number(note.dataset.x ?? 50) / 100;
+      const yPct = Number(note.dataset.y ?? 50) / 100;
+
+      const sx =
+        side === 'before'
+          ? noteRect.right - rootRect.left + 10
+          : noteRect.left - rootRect.left - 10;
+      const sy = titleRect.top - rootRect.top + Math.min(titleRect.height / 2, 11);
+
+      const tx = imgRect.left - rootRect.left + imgRect.width * xPct;
+      const ty = imgRect.top - rootRect.top + imgRect.height * yPct;
+
+      const dx = tx - sx;
+      const cx1 = sx + dx * 0.48;
+      const cx2 = sx + dx * 0.52;
+      const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${cx1.toFixed(1)} ${sy.toFixed(1)}, ${cx2.toFixed(1)} ${ty.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+
+      const halo = document.createElementNS(SVG_NS, 'path');
+      halo.setAttribute('d', d);
+      halo.setAttribute('class', 'arrow-halo');
+
+      const line = document.createElementNS(SVG_NS, 'path');
+      line.setAttribute('d', d);
+      line.setAttribute('class', 'arrow-line');
+      if (markerId) line.setAttribute('marker-end', `url(#${markerId})`);
+
+      const dot = document.createElementNS(SVG_NS, 'circle');
+      dot.setAttribute('cx', sx.toFixed(1));
+      dot.setAttribute('cy', sy.toFixed(1));
+      dot.setAttribute('r', '2.5');
+      dot.setAttribute('class', 'arrow-dot');
+
+      layer.append(halo, line, dot);
+    }
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-annotated-compare]')) {
+    const update = () => drawArrows(root);
+    const ro = new ResizeObserver(update);
+    ro.observe(root);
+    for (const img of root.querySelectorAll<HTMLImageElement>('img')) {
+      if (!img.complete) img.addEventListener('load', update, { once: true });
+    }
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(update);
+    }
+    update();
+  }
+</script>
+
+<style>
+  @layer components {
+    .annotated {
+      container-type: inline-size;
+      position: relative;
+    }
+
+    .annotated-arrows {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 2;
+    }
+
+    .annotated-arrows :global(.arrow-halo) {
+      fill: none;
+      stroke: var(--color-surface);
+      stroke-width: var(--case-arrow-halo);
+      stroke-linecap: round;
+      opacity: 0.85;
+    }
+
+    .annotated-arrows :global(.arrow-line) {
+      fill: none;
+      stroke: var(--color-text);
+      stroke-width: var(--case-arrow-stroke);
+      stroke-linecap: round;
+    }
+
+    .annotated-arrows :global(.arrow-head),
+    .annotated-arrows :global(.arrow-dot) {
+      fill: var(--color-text);
+    }
+
+    .annotated-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--case-block-gap);
+      align-items: start;
+    }
+
+    .phone-after {
+      margin-top: calc(var(--line) * 0.5);
+    }
+
+    .phone-col {
+      margin: 0;
+      width: min(100%, var(--case-screen-max));
+      justify-self: center;
+    }
+
+    .phone-label {
+      margin: 0 0 calc(var(--line) * 0.45);
+      font: var(--case-label-font);
+      color: var(--color-muted);
+    }
+
+    .phone-after .phone-label {
+      color: var(--color-text);
+    }
+
+    .phone-tag {
+      display: inline-flex;
+      align-items: center;
+      margin-inline-end: var(--case-tag-gap);
+      padding: var(--case-tag-padding);
+      font: 600 var(--case-tag-size) / 1.2 var(--font-ui);
+      border-radius: var(--radius-print);
+      vertical-align: 0.05em;
+    }
+
+    .phone-tag-before {
+      background: var(--case-chip-bg);
+      border: 1px solid var(--case-tag-before-border);
+      color: var(--color-muted);
+    }
+
+    .phone-tag-after {
+      background: var(--color-heading);
+      border: 1px solid var(--color-heading);
+      color: var(--color-surface);
+    }
+
+    .phone-wrap {
+      position: relative;
+    }
+
+    .phone-frame {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      border-radius: var(--radius-print);
+      box-shadow: var(--shadow-rest-print);
+      background: var(--color-placeholder);
+      cursor: pointer;
+    }
+
+    .phone-frame :global(img) {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .pins {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: var(--case-pin-size);
+      height: var(--case-pin-size);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--color-text);
+      color: var(--color-surface);
+      font: 600 var(--case-num-size) / 1 var(--font-ui);
+      box-shadow: 0 0 0 var(--case-pin-ring) var(--color-surface);
+    }
+
+    .notes {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: calc(var(--line) * 0.65);
+    }
+
+    .note {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: calc(var(--line) * 0.35);
+      align-items: start;
+      padding-top: calc(var(--line) * 0.45);
+      border-top: 1px solid var(--case-hairline);
+    }
+
+    .note:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .note-num {
+      width: var(--case-pin-size);
+      height: var(--case-pin-size);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--color-text);
+      color: var(--color-surface);
+      font: 600 var(--case-num-size) / 1 var(--font-ui);
+      margin-top: calc(var(--line) * 0.05);
+    }
+
+    .note-title {
+      margin: 0;
+      font: 500 var(--case-callout-size) / 1.35 var(--font-ui);
+      color: var(--color-heading);
+    }
+
+    .note-body {
+      margin: calc(var(--line) * 0.12) 0 0;
+      font: var(--case-callout-size) / 1.45 var(--font-ui);
+      color: var(--color-muted);
+    }
+
+    @container (min-width: 56rem) {
+      .annotated-arrows {
+        display: block;
+      }
+
+      .annotated-stage {
+        grid-template-columns:
+          minmax(0, 1fr)
+          var(--case-compare-phone)
+          var(--case-compare-phone)
+          minmax(0, 1fr);
+        gap: var(--line) var(--case-compare-gap);
+        align-items: stretch;
+      }
+
+      .notes-before {
+        order: 1;
+        justify-content: space-evenly;
+        padding-top: calc(var(--line) * 1.1);
+      }
+
+      .phone-before {
+        order: 2;
+        width: 100%;
+      }
+
+      .phone-after {
+        order: 3;
+        width: 100%;
+        margin-top: 0;
+      }
+
+      .notes-after {
+        order: 4;
+        justify-content: space-evenly;
+        padding-top: calc(var(--line) * 1.1);
+      }
+
+      .pins,
+      .note-num {
+        display: none;
+      }
+
+      .note {
+        grid-template-columns: minmax(0, 1fr);
+        padding-top: 0;
+        border-top: 0;
+      }
+
+      .notes-before .note {
+        text-align: right;
+      }
+    }
+  }
+</style>

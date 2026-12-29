@@ -1,10 +1,10 @@
 ---
 title: Wivme
 type: product
-role: '[role]'
-line: '[one line on the problem or result]'
+role: 'UI/UX Design Intern'
+line: 'Turning a founder pitch into 15+ mobile MVP screens and a 0-to-1 brand identity for an AI revision app in four weeks.'
 covers: 'MVP app design, Colour palette'
-years: '[year]'
+years: 'Sep 2025 – Dec 2025'
 order: 6
 size: standard
 cover: ../../assets/projects/wivme/cover.webp

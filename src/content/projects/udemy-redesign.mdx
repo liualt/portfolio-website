@@ -1,27 +1,297 @@
 ---
 title: Udemy redesign
 type: product
-role: '[role]'
-line: '[one line on the problem or result]'
-covers: 'App redesign, UI design'
-years: '[year]'
+role: 'UI/UX Designer'
+line: 'Cutting promotional noise, simplifying navigation and moving ongoing courses to the top of Udemy’s mobile app.'
+covers: 'UX teardown, App redesign, UI design'
+years: 'ACM VIT task, January 2026'
+scale: '4 core flows redesigned'
+stack: 'Figma'
+sections:
+  - { id: overview, label: Overview }
+  - { id: home-feed, label: Home feed }
+  - { id: upsell, label: Personal Plan }
+  - { id: my-learning, label: Ongoing courses }
+  - { id: search, label: Search & discovery }
+  - { id: retrospective, label: What I’d refine }
 order: 2
 size: feature
 caseStudy: true
 cover: ../../assets/projects/udemy-redesign/cover.webp
-coverAlt: Three screens of the redesigned Udemy app side by side on a dark purple background, showing the start, home and search screens
+coverAlt: Three screens of the redesigned Udemy app side by side on a dark purple background, showing the welcome, home and search screens
 ---
 
-{/* Placeholder until Eklavya writes the case study. The layout for it isn't designed yet. */}
+import Chapter from '../../components/case-study/Chapter.astro';
+import AnnotatedCompare from '../../components/case-study/AnnotatedCompare.astro';
+import Decision from '../../components/case-study/Decision.astro';
 
-## [section heading]
+import origHomeFold from '../../../designs/udemy-redesign/redesign/orig-home-fold.png';
+import origHomePromo from '../../../designs/udemy-redesign/redesign/orig-home-promo.png';
+import origLearning from '../../../designs/udemy-redesign/redesign/orig-learning.png';
+import origSearch from '../../../designs/udemy-redesign/redesign/orig-search.png';
+import newHome from '../../../designs/udemy-redesign/redesign/new-home.png';
+import newPopup from '../../../designs/udemy-redesign/redesign/new-popup.png';
+import newLearning from '../../../designs/udemy-redesign/redesign/new-learning.png';
+import newSearch from '../../../designs/udemy-redesign/redesign/new-search.png';
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+<Chapter number="Overview" title="Auditing Udemy’s mobile UX" id="overview">
 
-## [section heading]
+  I redesigned four core flows of Udemy’s mobile app for an ACM VIT design task. Instead of faking
+  personas or user interviews, I treated it as a direct product teardown: auditing live screenshots
+  to find where promos, weak hierarchy and extra tabs slowed down actually taking a course.
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
+  <ul>
+    <li><strong>Promos over active courses:</strong> roughly 60% of the first viewport went to a sale banner and subscription pitch on stark <code>#FFFFFF</code>/<code>#000000</code> contrast, pushing enrolled courses off screen.</li>
+    <li><strong>Five-tab bottom bar:</strong> low-frequency utilities (<code>Wishlist</code> and <code>Account</code>) took the same primary weight as learning and search.</li>
+    <li><strong>Cluttered My courses list:</strong> repeated headings, loose spacing and hairline progress bars made enrolled courses hard to scan.</li>
+    <li><strong>Text-only Search:</strong> bare keyword tags gave no preview of courses behind them, categories stacked into a long list, and recent searches were missing.</li>
+  </ul>
+</Chapter>
 
-## [section heading]
+<Chapter number="Home feed" title="Letting returning learners resume in one tap" id="home-feed">
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit in voluptate velit esse.
+  Most returning learners open Udemy to pick up where they left off, yet the live home screen hid
+  active courses behind a full-bleed sale banner. I put ongoing courses at the top, softened the
+  background to cool grey (<code>#F6F7F9</code>), and brought in Udemy’s web purples
+  (<code>#5022C3</code>, <code>#A435F0</code>) for interactive states.
+
+  <AnnotatedCompare
+    slot="wide"
+    before={origHomeFold}
+    beforeLabel="Original home screen"
+    beforeAlt="Original Udemy mobile home screen dominated by a large purple sale banner, stark white background and Study sessions box with no ongoing courses visible"
+    after={newHome}
+    afterLabel="Redesigned home screen"
+    afterAlt="Redesigned Udemy home screen leading with an Ongoing courses stack card with 41% progress ring, horizontal category pills, Study sessions card, Recommended courses and a 3-tab bottom bar"
+    beforeCallouts={[
+      {
+        title: 'Sale banner owns the fold',
+        body: 'The promo strip and hero photo take over half the viewport on harsh black-on-white contrast before any course appears.',
+        x: 22,
+        y: 38,
+      },
+      {
+        title: 'No shortcut back to lessons',
+        body: 'Active courses are missing from Home, forcing a tab switch just to resume a video.',
+        x: 24,
+        y: 84,
+      },
+    ]}
+    afterCallouts={[
+      {
+        title: 'Account moved to profile avatar',
+        body: 'Tapping the header avatar opens account settings directly, freeing up a bottom tab.',
+        x: 16,
+        y: 11,
+      },
+      {
+        title: 'Resume-first hero card',
+        body: 'Ongoing courses lead the screen with a 41% progress ring so learners can jump back in with one tap.',
+        x: 82,
+        y: 24,
+      },
+      {
+        title: 'Softer surface, clearer states',
+        body: '#F6F7F9 reduces glare while Udemy’s web purples mark active pills, links and buttons consistently.',
+        x: 78,
+        y: 59,
+      },
+      {
+        title: 'Trimmed 3-tab bar',
+        body: 'Home, Search and Courses keep primary navigation focused on what learners open every session.',
+        x: 76,
+        y: 95,
+      },
+    ]}
+  />
+</Chapter>
+
+<Chapter number="Personal Plan" title="Moving a permanent inline upsell into a dismissible sheet" id="upsell">
+
+  Scrolling past the sale banner hit a second blocker: a permanent <code>Thrive in your career</code>
+  subscription card wedged above the first course row, taxing every single visit even after a user
+  had seen it.
+
+  <AnnotatedCompare
+    slot="wide"
+    before={origHomePromo}
+    beforeLabel="Original inline upsell"
+    beforeAlt="Original Udemy home screen showing a permanent inline Thrive in your career Personal Plan block above dense Popular for UX Designers course cards"
+    after={newPopup}
+    afterLabel="Redesigned dismissible sheet"
+    afterAlt="Redesigned Udemy screen presenting the Thrive in your career Personal Plan offer as a dismissible bottom modal sheet over a blurred home feed"
+    beforeCallouts={[
+      {
+        title: 'Permanent scroll tax',
+        body: 'Living inline in the feed means returning learners scroll past the same pitch on every session.',
+        x: 24,
+        y: 41,
+      },
+      {
+        title: 'Competing card metadata',
+        body: 'Dense titles, ratings, prices and Bestseller badges sit at similar weights with uneven spacing.',
+        x: 28,
+        y: 80,
+      },
+    ]}
+    afterCallouts={[
+      {
+        title: 'Blurred context scrim',
+        body: 'Dimming the feed behind the sheet keeps your place on Home while isolating the offer.',
+        x: 78,
+        y: 35,
+      },
+      {
+        title: 'Dismissible bottom sheet',
+        body: 'A one-time modal with a clear close button lets the pitch breathe without cluttering the feed permanently.',
+        x: 78,
+        y: 82,
+      },
+    ]}
+  />
+
+  <div slot="after">
+    <Decision label="Business trade-off" title="Monetisation vs. banner blindness">
+
+      Removing an inline upsell risks lowering Personal Plan impressions if the sheet is triggered
+      too rarely. Triggering it contextually (for example after browsing paid courses, with a clear
+      cooldown once dismissed) trades raw impressions for higher attention, which I’d verify by
+      tracking both trial starts and home-to-lesson resumption rate.
+
+    </Decision>
+  </div>
+</Chapter>
+
+<Chapter number="Ongoing courses" title="Cleaning up duplicate headers, cards and tabs" id="my-learning">
+
+  The live <code>My learning</code> screen printed <code>My courses</code> twice at the top, left
+  uneven gaps between rows, and used hairline progress bars that faded into the white background.
+
+  <AnnotatedCompare
+    slot="wide"
+    before={origLearning}
+    beforeLabel="Original My courses"
+    beforeAlt="Original Udemy My courses screen with duplicate My courses headings, loosely spaced course rows with hairline progress bars, and a 5-tab bottom bar"
+    after={newLearning}
+    afterLabel="Redesigned Ongoing courses"
+    afterAlt="Redesigned Ongoing courses screen with one heading, filter pills, inline search input, bounded course cards with radial progress rings and a 3-tab bottom bar"
+    beforeCallouts={[
+      {
+        title: 'Duplicate headings',
+        body: '“My courses” appears twice above the list, wasting vertical space before the first item.',
+        x: 22,
+        y: 16,
+      },
+      {
+        title: 'Disconnected course rows',
+        body: 'Loose spacing and faint progress lines make it harder to pair each thumbnail with its completion state.',
+        x: 28,
+        y: 42,
+      },
+      {
+        title: 'Crowded 5-tab bar',
+        body: 'Wishlist and Account take permanent bottom-bar space despite being checked far less often than active courses.',
+        x: 72,
+        y: 95,
+      },
+    ]}
+    afterCallouts={[
+      {
+        title: 'One header with inline filters',
+        body: 'A single Ongoing courses title paired with status pills (All, Downloaded, Archived, Finished) and search removes duplicate chrome.',
+        x: 78,
+        y: 14,
+      },
+      {
+        title: 'Bounded progress cards',
+        body: 'Card containers with radial progress rings, remaining time and lesson counts make status readable at a glance.',
+        x: 84,
+        y: 29,
+      },
+      {
+        title: 'Focused 3-tab bar',
+        body: 'Keeping Home, Search and Courses gives the three daily destinations generous tap targets.',
+        x: 76,
+        y: 95,
+      },
+    ]}
+  />
+
+  <div slot="after">
+    <Decision label="Navigation trade-off" title="Where Wishlist and Account went">
+
+      <code>Account</code> already belongs on the top-left profile avatar, and <code>Wishlist</code>
+      sits naturally beside purchase intent in the cart flow. Moving both out cut the tab bar from
+      five destinations to three without removing either feature.
+
+    </Decision>
+  </div>
+</Chapter>
+
+<Chapter number="Search & discovery" title="Replacing text walls with course previews and history" id="search">
+
+  The original Search screen leaned on bare keyword pills and a tall vertical list of categories,
+  with no course previews or recent queries to help learners pick up a comparison.
+
+  <AnnotatedCompare
+    slot="wide"
+    before={origSearch}
+    beforeLabel="Original Search"
+    beforeAlt="Original Udemy Search screen showing plain text keyword pills under Top searches and a tall vertical list of Browse categories with no recent searches"
+    after={newSearch}
+    afterLabel="Redesigned Search"
+    afterAlt="Redesigned Udemy Search screen replacing Top searches with visual course cards, compact Browse categories pills, and a Recently searched by you row"
+    beforeCallouts={[
+      {
+        title: 'Bare keyword tags',
+        body: 'Plain pills like “python” and “excel” show no rating, price or thumbnail before you tap.',
+        x: 24,
+        y: 28,
+      },
+      {
+        title: 'Tall category list',
+        body: 'Stacking every category as a full-width row eats half the screen before showing anything actionable.',
+        x: 26,
+        y: 62,
+      },
+      {
+        title: 'No recent searches',
+        body: 'Returning to compare courses means retyping past queries from memory.',
+        x: 24,
+        y: 84,
+      },
+    ]}
+    afterCallouts={[
+      {
+        title: 'Course cards in Top searched',
+        body: 'Thumbnails, ratings and prices let learners judge a course before running a search.',
+        x: 78,
+        y: 31,
+      },
+      {
+        title: 'Compact category pills',
+        body: 'Horizontal chips match Home’s component style and surface more categories in half the height.',
+        x: 78,
+        y: 59,
+      },
+      {
+        title: 'Recently searched by you',
+        body: 'Recent queries appear as visual cards so learners can jump back into comparisons in one tap.',
+        x: 78,
+        y: 81,
+      },
+    ]}
+  />
+</Chapter>
+
+<Chapter number="Retrospective" title="What I’d refine in a second pass" id="retrospective">
+
+  This was an early club-task redesign under a short deadline. Looking back, the hierarchy and
+  navigation cuts hold up, while the visual styling stayed too close to Udemy’s older UI:
+
+  <ol>
+    <li><strong>Stronger active-tab state:</strong> the 3-tab bar simplifies navigation, but the active tab needs a filled icon and accent colour so location is unmistakable.</li>
+    <li><strong>Lighter card surfaces:</strong> keeping Udemy’s grey 1px strokes and sharp search border makes parts of the UI feel dated; subtle surface contrast would clean it up.</li>
+    <li><strong>Real, varied mock data:</strong> swapping repeated sample cards and copy typos in the Figma mockups before testing keeps feedback focused on the flows.</li>
+  </ol>
+</Chapter>
