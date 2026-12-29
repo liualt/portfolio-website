@@ -28,12 +28,24 @@ const {
   afterCaption,
   layout = 'split',
 } = Astro.props;
+
+function splitLabel(label: string, fallbackTag: string) {
+  const match = label.match(/^([^:]+):\s*(.+)$/);
+  if (match) return { tag: match[1], text: match[2] };
+  return { tag: fallbackTag, text: label === fallbackTag ? '' : label };
+}
+
+const beforeHead = splitLabel(beforeLabel, 'Before');
+const afterHead = splitLabel(afterLabel, 'After');
 ---
 
 <div class="compare" data-layout={layout}>
   <div class="compare-grid">
-    <figure class="plate">
-      <p class="plate-label">{beforeLabel}</p>
+    <figure class="plate plate-before">
+      <p class="plate-label">
+        <span class="plate-tag plate-tag-before">{beforeHead.tag}</span>
+        {beforeHead.text && <span class="plate-label-text">{beforeHead.text}</span>}
+      </p>
       <button
         type="button"
         class="plate-frame"
@@ -53,8 +65,11 @@ const {
       {beforeCaption && <figcaption class="plate-caption">{beforeCaption}</figcaption>}
     </figure>
 
-    <figure class="plate">
-      <p class="plate-label">{afterLabel}</p>
+    <figure class="plate plate-after">
+      <p class="plate-label">
+        <span class="plate-tag plate-tag-after">{afterHead.tag}</span>
+        {afterHead.text && <span class="plate-label-text">{afterHead.text}</span>}
+      </p>
       <button
         type="button"
         class="plate-frame"
@@ -101,9 +116,35 @@ const {
     }
 
     .plate-label {
-      margin: 0 0 calc(var(--line) * 0.35);
+      margin: 0 0 calc(var(--line) * 0.45);
       font: var(--case-label-font);
       color: var(--color-muted);
+    }
+
+    .plate-after .plate-label {
+      color: var(--color-text);
+    }
+
+    .plate-tag {
+      display: inline-flex;
+      align-items: center;
+      margin-inline-end: var(--case-tag-gap);
+      padding: var(--case-tag-padding);
+      font: 600 var(--case-tag-size) / 1.2 var(--font-ui);
+      border-radius: var(--radius-print);
+      vertical-align: 0.05em;
+    }
+
+    .plate-tag-before {
+      background: var(--case-chip-bg);
+      border: 1px solid var(--case-tag-before-border);
+      color: var(--color-muted);
+    }
+
+    .plate-tag-after {
+      background: var(--color-heading);
+      border: 1px solid var(--color-heading);
+      color: var(--color-surface);
     }
 
     .plate-frame {

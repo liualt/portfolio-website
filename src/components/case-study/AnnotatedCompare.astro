@@ -35,6 +35,17 @@ const {
   afterCallouts,
 } = Astro.props;
 
+function splitCompareLabel(label: string, fallbackTag: string) {
+  const colonMatch = label.match(/^([^:]+):\s*(.+)$/);
+  if (colonMatch) return { tag: colonMatch[1], text: colonMatch[2] };
+  const prefixMatch = label.match(/^(Original|Redesigned|Redesign|Before|After)\s+(.+)$/);
+  if (prefixMatch) return { tag: prefixMatch[1], text: prefixMatch[2] };
+  return { tag: label || fallbackTag, text: '' };
+}
+
+const beforeHead = splitCompareLabel(beforeLabel, 'Original');
+const afterHead = splitCompareLabel(afterLabel, 'Redesign');
+
 const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
 ---
 
@@ -72,7 +83,10 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
     </ol>
 
     <figure class="phone-col phone-before">
-      <p class="phone-label">{beforeLabel}</p>
+      <p class="phone-label">
+        <span class="phone-tag phone-tag-before">{beforeHead.tag}</span>
+        {beforeHead.text && <span class="phone-label-text">{beforeHead.text}</span>}
+      </p>
       <div class="phone-wrap">
         <button
           type="button"
@@ -104,7 +118,10 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
     </figure>
 
     <figure class="phone-col phone-after">
-      <p class="phone-label">{afterLabel}</p>
+      <p class="phone-label">
+        <span class="phone-tag phone-tag-after">{afterHead.tag}</span>
+        {afterHead.text && <span class="phone-label-text">{afterHead.text}</span>}
+      </p>
       <div class="phone-wrap">
         <button
           type="button"
@@ -307,9 +324,35 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
     }
 
     .phone-label {
-      margin: 0 0 calc(var(--line) * 0.35);
+      margin: 0 0 calc(var(--line) * 0.45);
       font: var(--case-label-font);
       color: var(--color-muted);
+    }
+
+    .phone-after .phone-label {
+      color: var(--color-text);
+    }
+
+    .phone-tag {
+      display: inline-flex;
+      align-items: center;
+      margin-inline-end: var(--case-tag-gap);
+      padding: var(--case-tag-padding);
+      font: 600 var(--case-tag-size) / 1.2 var(--font-ui);
+      border-radius: var(--radius-print);
+      vertical-align: 0.05em;
+    }
+
+    .phone-tag-before {
+      background: var(--case-chip-bg);
+      border: 1px solid var(--case-tag-before-border);
+      color: var(--color-muted);
+    }
+
+    .phone-tag-after {
+      background: var(--color-heading);
+      border: 1px solid var(--color-heading);
+      color: var(--color-surface);
     }
 
     .phone-wrap {

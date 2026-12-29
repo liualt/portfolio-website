@@ -595,6 +595,10 @@
     --case-block-gap: clamp(1.5rem, 2.75vw, 2.5rem);
     --case-hairline: color-mix(in srgb, var(--color-text) 16%, transparent);
     --case-chip-bg: color-mix(in srgb, var(--color-text) 7%, transparent);
+    --case-tag-before-border: color-mix(in srgb, var(--color-text) 28%, transparent);
+    --case-tag-size: 0.75rem;
+    --case-tag-padding: 0.16rem 0.5rem;
+    --case-tag-gap: 0.55rem;
     --case-backdrop: rgb(24 23 20 / 0.8);
     --case-figure-compact: 22rem;
     --case-screen-max: 17rem;
