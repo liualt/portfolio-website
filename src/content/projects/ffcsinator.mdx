@@ -15,16 +15,16 @@ links:
 sections:
   - id: overview
     label: Overview
+  - id: filters
+    label: Filters
   - id: school-setup
     label: School setup
   - id: course-selector
     label: Course selector
-  - id: filters
-    label: Filters
   - id: editing-recovery
     label: Editing and Undo
-  - id: outcomes
-    label: What changed
+  - id: conclusion
+    label: Conclusion
 order: 0
 size: feature
 caseStudy: true
@@ -39,6 +39,7 @@ import Decision from '../../components/case-study/Decision.astro';
 
 import beforeSchools from '../../assets/projects/ffcsinator/before-schools.webp';
 import afterSchools from '../../assets/projects/ffcsinator/after-schools.webp';
+import afterMyVtopDropdown from '../../assets/projects/ffcsinator/after-my-vtop-dropdown.webp';
 import beforeInputs from '../../assets/projects/ffcsinator/before-inputs.webp';
 import afterSelector from '../../assets/projects/ffcsinator/after-selector.webp';
 import beforeFilters from '../../assets/projects/ffcsinator/before-filters.webp';
@@ -46,104 +47,38 @@ import afterFilters from '../../assets/projects/ffcsinator/after-filters.webp';
 import afterInlineEdit from '../../assets/projects/ffcsinator/after-inline-edit.webp';
 import afterToast from '../../assets/projects/ffcsinator/after-toast.webp';
 
-<Chapter number="Overview" title="Fixing four bottlenecks before registration week" id="overview">
+<Chapter number="Overview" title="Identifying UX issues through student surveys" id="overview">
 
-  FFCSinator is CodeChef VIT’s timetable generator. Every semester before registration opens, over
-  39,000 students concurrently use it (141K+ views) to build clash-free schedules from courses,
-  time slots and preferred faculties.
+  FFCSinator is CodeChef VIT’s timetable builder for students. Every semester before registration
+  opens, over 39,000 students concurrently use it (141K+ views) to build clash-free schedules from
+  courses, preferred time slots and faculties.
 
-  I led the October 2026 revamp with two other designers. We collaborated on school setup, course
-  selection and the side-by-side workspace; I owned the filter popover, the My VTOP recovery path
-  and inline editing, and shipped the frontend in Next.js, React and Tailwind across 12 merged PRs.
+  I led the October 2026 UX revamp with two other designers and two developers to fix usability
+  issues slowing students down. We ran an Instagram Q&A survey with VIT students alongside an
+  internal questionnaire to log both major blockers and smaller annoyances. Across Next.js, React
+  and Tailwind, we shipped 12 merged PRs that cut clicks and sped up timetable generation.
 
-  We surveyed VIT students and matched their complaints against our own pain points. Four issues
-  kept showing up:
+  Six issues kept coming up:
 
   <ul>
-    <li><strong>21 school pills above the form:</strong> students scanned four rows on every visit, and smaller branches missed the My VTOP extension when their faculties weren’t listed.</li>
+    <li><strong>A cramped filter strip:</strong> six controls squeezed the heading onto two lines.</li>
+    <li><strong>No filters for time-based slots:</strong> students had no way to set custom class hours or prefer grouped lab days.</li>
+    <li><strong>Multiple school pills above the form:</strong> rows of school and batch pills sat above the form and reset on every visit.</li>
     <li><strong>One-slot-at-a-time entry:</strong> comparing faculties across multiple slots took repeated confirm loops, and plain white fields didn’t look like dropdowns.</li>
-    <li><strong>A cramped filter strip:</strong> six controls squeezed the heading onto two lines with no way to set custom class hours or prefer grouped lab days.</li>
-    <li><strong>Scrolling and blocking popups:</strong> added courses sat below the fold, and editing or deleting interrupted you with confirmation modals.</li>
+    <li><strong>Scrolling and blocking popups:</strong> added courses sat below the fold, and editing or deleting interrupted you with repeated popups.</li>
+    <li><strong>No undo:</strong> removing a course or clearing the list offered no quick way back.</li>
   </ul>
-</Chapter>
-
-<Chapter number="Setup" title="Replacing 21 pills with a first-visit picker" id="school-setup">
-
-  Every new batch or syllabus added another pill above the form until 21 pills sat across four
-  rows, and the app forgot your choice on reload. We moved setup into a first-visit School and
-  Batch dialog paired with a small navbar chip (<code>SCOPE ('25 Batch)</code>), saved in local
-  storage so it stays out of the way until you need to switch.
-
-  <BeforeAfter
-    slot="wide"
-    layout="stack"
-    before={beforeSchools}
-    beforeLabel="Before: 21 pills stacked across four rows"
-    beforeAlt="Pre-revamp school selector with 21 pills stacked across four rows above plain white Domain, Subject and Slot inputs"
-    beforeCaption="School and batch pills piled up above the form and reset on every reload."
-    after={afterSchools}
-    afterLabel="After: first-visit School and Batch dialog with My VTOP switch"
-    afterAlt="Redesigned School and Batch dialog showing B.Tech and 25 and 26 batch selectors, eight scannable schools with SCOPE selected, and the My VTOP toggle card"
-    afterCaption="Programme and batch narrow the list to at most nine rows, with My VTOP right beside them."
-  />
-
-  <div slot="after">
-
-    Students in smaller branches often can’t find their faculties because we can’t scrape every
-    syllabus, so they rely on CodeChef VIT’s <strong>My VTOP</strong> browser extension to pull
-    their own list from the college portal. Previously it sat buried at the end of the fourth pill
-    row. I placed the switch inside the setup dialog and added a fallback link
-    (<em>“Not listed? Fetch your faculties with My VTOP”</em>) at the bottom of the subject dropdown,
-    right where a missing course actually happens.
-
-    <Decision label="What I cut" title="Dropping search from the school picker">
-
-      Early drafts had a search bar inside the dialog. Once we grouped by programme (B.Tech or
-      M.Tech) and batch first, every list had at most nine schools. Scanning nine named rows was
-      faster than clicking a search box and typing an abbreviation, so I cut the search input.
-
-    </Decision>
-  </div>
-</Chapter>
-
-<Chapter number="Selection" title="Picking multiple slots and faculties in one pass" id="course-selector">
-
-  One VIT course often runs across several slots with different faculties. Students want to compare
-  faculties across multiple candidate slots and let the generator resolve clashes. The old selector
-  only confirmed one slot at a time (picking another replaced the previous one and closed the
-  menu) and forced you to pick an academic domain before searching for a subject.
-
-  <BeforeAfter
-    slot="wide"
-    layout="stack"
-    before={beforeInputs}
-    beforeLabel="Before: plain white inputs with no dropdown chevrons"
-    beforeAlt="Pre-revamp Domain, Subject and Slot inputs rendered as plain white rounded boxes with grey placeholder text and no chevron indicators"
-    beforeCaption="The old fields looked like text inputs and required picking a domain before searching."
-    after={afterSelector}
-    afterLabel="After: cross-domain search, multi-slot yellow chips and preserved priorities"
-    afterAlt="Redesigned course selector with University Core Courses domain, BAHUM103 Ethics and Values selected, F1, F2 and G1 yellow slot chips, and faculty checkboxes with priority list"
-    afterCaption="Search across the whole school, stack candidate slots as yellow chips, and confirm in one pass."
-  />
-
-  <div slot="after">
-    <ul>
-      <li><strong>Whole-school search:</strong> typing a subject searches across every domain, shows the domain inline, and fills it automatically.</li>
-      <li><strong>Multi-slot chips:</strong> students stack candidate slots as removable yellow chips and confirm them together without losing checked faculties or priority order.</li>
-      <li><strong>Clear dropdown affordance:</strong> rebuilt the inputs at 42px height with separated chevron compartments so they immediately read as searchable dropdowns.</li>
-    </ul>
-  </div>
 </Chapter>
 
 <Chapter number="Filtering" title="Custom class hours instead of fixed checkboxes" id="filters">
 
-  With five or six courses added, FFCSinator can output over a hundred valid timetables. The old
-  header crammed six controls beside the help button, wrapped <em>Your Timetables</em> onto two
-  lines, ignored lab timings, and had no room for custom hours.
+  With five or six courses added, FFCSinator can output over a hundred valid timetables, so
+  students needed clear controls to narrow them down. The old bar crammed six controls beside the
+  heading, ignored lab timings and had no room for custom hours.
 
-  I designed and built a single <strong>Filters</strong> popover that keeps the <code>?</code> help
-  button outside, groups controls by type, and surfaces active filters as removable yellow chips
-  beside the heading.
+  I designed and built a single <strong>Filters</strong> pill that opens a dropdown panel. It keeps
+  the <code>?</code> help button outside, groups controls by type, and shows active filters as
+  removable chips beside the heading so they stay visible even when the panel is closed.
 
   <BeforeAfter
     slot="wide"
@@ -171,6 +106,73 @@ import afterToast from '../../assets/projects/ffcsinator/after-toast.webp';
       without risking an empty result list.
 
     </Decision>
+  </div>
+</Chapter>
+
+<Chapter number="Setup" title="Replacing 21 pills with a first-visit picker" id="school-setup">
+
+  Every new batch or syllabus added another pill above the form until 21 pills sat across four
+  rows, and the app forgot your choice on reload. Since most students pick their school and batch
+  once, we moved setup into a first-visit School and Batch dialog paired with a small navbar chip
+  (<code>SCOPE ('25 Batch)</code>). The choice saves in local storage so it stays tucked away until
+  you need to switch.
+
+  <BeforeAfter
+    slot="wide"
+    layout="stack"
+    before={beforeSchools}
+    beforeLabel="Before: 21 pills stacked across four rows"
+    beforeAlt="Pre-revamp school selector with 21 pills stacked across four rows above plain white Domain, Subject and Slot inputs"
+    beforeCaption="School and batch pills piled up above the form and reset on every reload."
+    after={afterSchools}
+    afterLabel="After: first-visit School and Batch dialog with My VTOP switch"
+    afterAlt="Redesigned School and Batch dialog showing B.Tech and 25 and 26 batch selectors, eight scannable schools with SCOPE selected, and the My VTOP toggle card"
+    afterCaption="Programme and batch narrow the list to at most nine rows, with My VTOP right beside them."
+  />
+
+  <div slot="after">
+
+    Students in smaller branches often can’t find their faculties because we can’t scrape every
+    syllabus, so we built CodeChef VIT’s <strong>My VTOP</strong> browser extension to pull that
+    data directly from their browser. I placed the switch inside the setup dialog and added a
+    fallback link (<em>“Not listed? Fetch your faculties with My VTOP”</em>) pinned to the bottom of
+    the subject dropdown.
+
+    <Figure
+      src={afterMyVtopDropdown}
+      alt="Open subject search dropdown showing No matches and a violet footer row reading Not listed? Fetch your faculties with My VTOP"
+      caption="The My VTOP fallback stays pinned at the bottom of the subject dropdown whenever a course isn’t listed."
+      compact
+    />
+  </div>
+</Chapter>
+
+<Chapter number="Selection" title="Picking multiple slots and faculties in one pass" id="course-selector">
+
+  One VIT course often runs across several slots with different faculties. Students want to compare
+  faculties across multiple candidate slots and let the generator resolve clashes. The old selector
+  only confirmed one slot at a time (picking another replaced the previous one and closed the
+  menu) and forced you to pick an academic domain before searching for a subject.
+
+  <BeforeAfter
+    slot="wide"
+    layout="stack"
+    before={beforeInputs}
+    beforeLabel="Before: plain white inputs with no dropdown chevrons"
+    beforeAlt="Pre-revamp Domain, Subject and Slot inputs rendered as plain white rounded boxes with grey placeholder text and no chevron indicators"
+    beforeCaption="The old fields looked like text inputs and required picking a domain before searching."
+    after={afterSelector}
+    afterLabel="After: cross-domain search, multi-slot yellow chips and preserved priorities"
+    afterAlt="Redesigned course selector with University Core Courses domain, BAHUM103 Ethics and Values selected, F1, F2 and G1 yellow slot chips, and faculty checkboxes with priority list"
+    afterCaption="Search across the whole school, stack candidate slots as yellow chips, and confirm in one pass."
+  />
+
+  <div slot="after">
+    <ul>
+      <li><strong>Whole-school search:</strong> typing a subject searches across every domain, shows the domain inline, and fills it automatically.</li>
+      <li><strong>Multi-slot chips:</strong> students can stack candidate slots as removable chips.</li>
+      <li><strong>Clear dropdown affordance:</strong> rebuilt the inputs at 42px height with separated chevron compartments so they are immediately understood as searchable dropdowns.</li>
+    </ul>
   </div>
 </Chapter>
 
@@ -203,16 +205,19 @@ import afterToast from '../../assets/projects/ffcsinator/after-toast.webp';
   </Figure>
 </Chapter>
 
-<Chapter number="Summary" title="What changed" id="outcomes">
+<Chapter number="Conclusion" title="Designing and shipping with real course data" id="conclusion">
 
-  <ul>
-    <li><strong>Setup:</strong> 21 permanent pills replaced by a saved first-visit dialog, one navbar chip, and a contextual My VTOP link in the subject dropdown.</li>
-    <li><strong>Multi-slot selection:</strong> comparing 3 slots dropped from 3 separate confirm loops to 1 pass, keeping checked faculties intact.</li>
-    <li><strong>Editing and recovery:</strong> 3 blocking modals replaced by 1-click inline editing and index-safe Undo.</li>
-  </ul>
+  Starting with the Instagram Q&A and internal survey kept the revamp focused on the friction
+  students actually hit before registration week: resetting school pills, rigid time buckets,
+  repeated confirmation loops and blocking popups.
 
-  Building the React frontend myself alongside Figma caught edge cases static screens hide. Testing
-  against real VIT course data is what drove the dual-handle time slider, lab-day ranking, and
-  index-safe Undo.
+  Coding the React and Tailwind frontend alongside Figma shaped the final UX just as much as the
+  mockups did. Testing against real VIT course lists and hundreds of generated timetables is what
+  led to the dual-handle Class Time slider, ranking lab days instead of filtering them out, and
+  building an index-safe Undo toast.
+
+  Across 12 merged PRs with two other designers and two developers, the revamp cut out repetitive
+  clicks and modal interruptions across setup, selection, filtering and editing for the 39,000+
+  students who rely on FFCSinator each semester.
 
 </Chapter>
