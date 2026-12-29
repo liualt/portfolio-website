@@ -34,7 +34,7 @@ Summary of the 2026-12-14 market research so it stays in the repo:
 
 - [x] **Pizzaloca bullet 2 copy-paste error:** resolved in rebuilt Product Design résumé.
 - [x] **Plenova contradiction:** resolved (removed Dribbble `milk-based` link and moved Plenova to commented Brand variant).
-- [x] **Typos & ATS/typesetting:** rebuilt in EB Garamond and IBM Plex Sans via XeLaTeX with an airmail-blue header band, cobalt italic left-rail headings (no divider rules), Experience first, Skills at the bottom, clean ATS text order, and zero widows; desk SVG regenerated.
+- [x] **Typos & ATS/typesetting:** rebuilt in EB Garamond and IBM Plex Sans via XeLaTeX with deep-orange italic section headers (no divider rules), blue links, Experience first, Skills at the bottom, clean ATS text order, and zero widows; desk SVG regenerated.
 - [x] **LinkedIn URL and dates:** verified `https://www.linkedin.com/in/eklavya-nathani-16135a196/` and Wivme dates (`Sep 2025 – Dec 2025`).
 
 ### Project artwork in Figma (`designs/` and `src/assets/projects/`)
