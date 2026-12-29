@@ -604,8 +604,12 @@
     --case-screen-max: 17rem;
     --case-screen-gap: clamp(0.75rem, 2vw, 1.5rem);
     --case-compare-phone: 14rem;
+    --case-compare-gap: clamp(1.25rem, 2.25vw, 2rem);
     --case-callout-size: 0.875rem;
     --case-pin-size: 1.35rem;
+    --case-pin-ring: 2px;
+    --case-arrow-stroke: 1.5px;
+    --case-arrow-halo: 4px;
     --case-fact-min: 9.5rem;
     --case-anchor-offset: calc(max(var(--switcher-inset), env(safe-area-inset-top)) + var(--target-min) + var(--line) / 2);
     --case-lightbox-width: min(94vw, 88rem);

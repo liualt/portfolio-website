@@ -68,20 +68,6 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
   </svg>
 
   <div class="annotated-stage">
-    <ol class="notes notes-before" role="list">
-      {
-        beforeCallouts.map((item, i) => (
-          <li class="note" data-side="before" data-x={item.x} data-y={item.y}>
-            <span class="note-num" aria-hidden="true">{i + 1}</span>
-            <div class="note-copy">
-              <p class="note-title">{item.title}</p>
-              <p class="note-body">{item.body}</p>
-            </div>
-          </li>
-        ))
-      }
-    </ol>
-
     <figure class="phone-col phone-before">
       <p class="phone-label">
         <span class="phone-tag phone-tag-before">{beforeHead.tag}</span>
@@ -116,6 +102,20 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
         </ol>
       </div>
     </figure>
+
+    <ol class="notes notes-before" role="list" aria-label={`${beforeLabel} callouts`}>
+      {
+        beforeCallouts.map((item, i) => (
+          <li class="note" data-side="before" data-x={item.x} data-y={item.y}>
+            <span class="note-num" aria-hidden="true">{i + 1}</span>
+            <div class="note-copy">
+              <p class="note-title">{item.title}</p>
+              <p class="note-body">{item.body}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
 
     <figure class="phone-col phone-after">
       <p class="phone-label">
@@ -152,7 +152,7 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
       </div>
     </figure>
 
-    <ol class="notes notes-after" role="list">
+    <ol class="notes notes-after" role="list" aria-label={`${afterLabel} callouts`}>
       {
         afterCallouts.map((item, i) => (
           <li class="note" data-side="after" data-x={item.x} data-y={item.y}>
@@ -275,7 +275,7 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
     .annotated-arrows :global(.arrow-halo) {
       fill: none;
       stroke: var(--color-surface);
-      stroke-width: 4px;
+      stroke-width: var(--case-arrow-halo);
       stroke-linecap: round;
       opacity: 0.85;
     }
@@ -283,7 +283,7 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
     .annotated-arrows :global(.arrow-line) {
       fill: none;
       stroke: var(--color-text);
-      stroke-width: 1.5px;
+      stroke-width: var(--case-arrow-stroke);
       stroke-linecap: round;
     }
 
@@ -299,22 +299,8 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
       align-items: start;
     }
 
-    /* Mobile reading order: Original phone + its callouts, then Redesign phone + its callouts. */
-    .phone-before {
-      order: 1;
-    }
-
-    .notes-before {
-      order: 2;
-    }
-
     .phone-after {
-      order: 3;
       margin-top: calc(var(--line) * 0.5);
-    }
-
-    .notes-after {
-      order: 4;
     }
 
     .phone-col {
@@ -397,7 +383,7 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
       background: var(--color-text);
       color: var(--color-surface);
       font: 600 var(--case-num-size) / 1 var(--font-ui);
-      box-shadow: 0 0 0 2px var(--color-surface);
+      box-shadow: 0 0 0 var(--case-pin-ring) var(--color-surface);
     }
 
     .notes {
@@ -432,7 +418,7 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
       background: var(--color-text);
       color: var(--color-surface);
       font: 600 var(--case-num-size) / 1 var(--font-ui);
-      margin-top: 0.1rem;
+      margin-top: calc(var(--line) * 0.05);
     }
 
     .note-title {
@@ -458,7 +444,7 @@ const markerId = `arrow-${Math.random().toString(36).slice(2, 9)}`;
           var(--case-compare-phone)
           var(--case-compare-phone)
           minmax(0, 1fr);
-        gap: var(--line) clamp(1.25rem, 2.25vw, 2rem);
+        gap: var(--line) var(--case-compare-gap);
         align-items: stretch;
       }
 

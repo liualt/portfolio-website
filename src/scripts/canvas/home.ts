@@ -190,7 +190,7 @@ export function startHome() {
     });
     recentreBtn.addEventListener('click', () => {
       canvas.recentre(true);
-      recentreBtn.blur();
+      viewport.focus({ preventScroll: true });
     });
     onPan.push(syncRecentre);
     presentation.landed.then(() => {
